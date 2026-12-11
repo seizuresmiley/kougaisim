@@ -1,0 +1,62 @@
+# Changelog
+
+## 2026-12-11 — 3D live simulator
+
+The game grew up and calmed down.
+
+### Added
+- Real-time 3D live house (three.js): stage with animated LED screen,
+  sweeping beams, speaker stacks, barricade, and a penlight-waving crowd.
+- The 光害 peacock rig: press the big 光害 button (or F) to raise a
+  flashing fan of 22 modified penlights that unfolds from your back,
+  colored from your member palette.
+- Camera switching (視点 / C): venue camera and first-person.
+  Drag to look around; left thumb moves, right thumb looks on touch.
+- Jump (Space / ジャンプ button).
+- STAFF guards who drift over to stare and complain when the rig is up.
+  Ambience only — nobody gets ejected.
+- Unofficial fan-made disclaimer on the start panel.
+
+### Changed
+- De-gamified: removed the lumens score, warnings, ejection, and
+  win/lose loop. It is a live simulator now, in the spirit of
+  HEROINES LIVE — being at the live is the point.
+- Your oshi's member color now drives your happi and hand penlight.
+
+### Kept
+- Scene editor: YouTube song embed, 1–8 idols, per-member colors.
+- Phone touch controls.
+
+## 2026-12-11 — Scene editor
+
+- シーン編集 menu from the start screen and pause: YouTube song input,
+  idol count 1–8, per-member colors (12-color palette + custom picker).
+- Member colors theme the crowd penlights, LED screen, and beams.
+- Editor is a bottom sheet; the stage updates live while editing.
+
+## 2026-12-11 — Pseudo-3D venue
+
+- Rebuilt the flat prototype as a pseudo-3D live house viewed from
+  behind the crowd: LED screen, five idols, truss beams, barricade,
+  fans in 推し happi.
+- Glass menu and HUD treatment.
+
+## 2026-12-11 — Bring your own song
+
+- Paste a YouTube link (watch, youtu.be, Shorts, live, Music, playlist,
+  or bare video ID, start times respected) and play to your own song.
+- Draggable corner player; restarts on entry, pauses with the game,
+  loops if it ends mid-run.
+
+## 2026-12-11 — Phone support
+
+- Left-thumb floating joystick, right-thumb dash/bait buttons.
+- Speeds and detection radius scale to smaller screens.
+- Haptic buzz when caught.
+
+## 2026-12-10 — Prototype
+
+- First playable version: you are the 光害 guy in a live house.
+  Grabbing penlights raised your lumens and security's detection radius.
+  Spotlights, bait drops, dashing, hiding in the crowd,
+  three warnings and 退場.
