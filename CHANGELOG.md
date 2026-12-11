@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-11 — Packed crowd, slim penlights, OG preview
+
+- Crowd density slider （観客密度） in Edit scene, from ガラガラ to
+  ぎゅうぎゅう; default floor is properly packed (~247 fans on desktop).
+  Fans hold home spots, part around you and security, then shuffle back.
+- Penlights slimmed to realistic proportions across the crowd, your
+  hand pen, and the peacock feathers.
+- The folded peacock rig is dark plastic now — no glow or flashing
+  until raised.
+- OpenGraph/Twitter preview: meta tags plus og.png (1200×630), so
+  shared links to hasunosoraschoolidol.club/kougaisim look like something.
+
 ## 2026-12-11 — 3D live simulator
 
 The game grew up and calmed down.
