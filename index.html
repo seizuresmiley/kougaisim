@@ -371,22 +371,26 @@
   }
   .count-btn.on { background: #ff3d7f; border-color: #ff3d7f; color: #fff; }
   .crowd-row { display: flex; align-items: center; gap: 12px; }
-  #crowd-slider {
+  .edit-slider {
     flex: 1; min-width: 0; height: 44px; margin: 0; cursor: pointer;
     -webkit-appearance: none; appearance: none; background: transparent; touch-action: pan-y;
   }
-  #crowd-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
-  #crowd-slider::-webkit-slider-thumb {
+  .edit-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  .edit-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -10px;
     border-radius: 50%; background: #ff3d7f; border: 3px solid #fff;
     box-shadow: 0 4px 14px rgba(255,61,127,.45);
   }
-  #crowd-slider::-moz-range-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
-  #crowd-slider::-moz-range-progress { height: 8px; border-radius: 999px; background: #ff3d7f; }
-  #crowd-slider::-moz-range-thumb {
+  .edit-slider::-moz-range-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  .edit-slider::-moz-range-progress { height: 8px; border-radius: 999px; background: #ff3d7f; }
+  .edit-slider::-moz-range-thumb {
     width: 22px; height: 22px; border-radius: 50%; background: #ff3d7f; border: 3px solid #fff;
     box-shadow: 0 4px 14px rgba(255,61,127,.45);
   }
+  /* kujaku slider runs hot yellow, crowd stays pink */
+  #kujaku-slider::-webkit-slider-thumb { background: #ffd23f; box-shadow: 0 4px 14px rgba(255,210,63,.5); }
+  #kujaku-slider::-moz-range-thumb { background: #ffd23f; box-shadow: 0 4px 14px rgba(255,210,63,.5); }
+  #kujaku-slider::-moz-range-progress { background: #ffd23f; }
   .crowd-count {
     flex: none; min-width: 74px; text-align: right;
     font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
@@ -436,6 +440,8 @@
     background: radial-gradient(ellipse 90% 75% at 50% 46%, rgba(0,0,0,0) 55%, rgba(2,0,6,0.5) 100%);
   }
   #flash { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: #e5323e; opacity: 0; }
+  /* screen-space whiteout when the kujaku slider goes absurd */
+  #kujaku-wash { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: #fff6e8; opacity: 0; }
   #floaters { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
   .floater {
     position: absolute; left: 0; top: 0; white-space: nowrap;
@@ -538,6 +544,7 @@
   <div id="gl"></div>
   <div id="vignette"></div>
   <div id="flash"></div>
+  <div id="kujaku-wash"></div>
   <div id="floaters"></div>
   <div id="joy-base"></div>
   <div id="joy-knob"></div>
@@ -589,7 +596,7 @@
       <div class="rules">
         <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). It sits dark in your hand until you press <b>光害</b> — then it's up overhead, flashing while you twist your wrist side to side. Press again to switch it off and lower it.</span></div>
         <div class="rule"><span class="num">2</span><span class="ric">◎</span><span><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
-        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count, crowd density and member colors — your oshi's color sits at the center of the fan.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count, crowd density, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
         <div class="rule"><span class="num">4</span><span class="ric">↩</span><span>Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
       </div>
       <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
@@ -636,10 +643,18 @@
       <div class="edit-sec">
         <div class="edit-label">観客密度<span>Crowd density</span></div>
         <div class="crowd-row">
-          <input type="range" id="crowd-slider" min="0" max="100" step="1" value="72" aria-label="Crowd density">
+          <input type="range" class="edit-slider" id="crowd-slider" min="0" max="100" step="1" value="72" aria-label="Crowd density">
           <div class="crowd-count" id="crowd-count">約0人</div>
         </div>
         <div class="crowd-ends"><span>ガラガラ sparse</span><span>ぎゅうぎゅう packed</span></div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label">孔雀強度<span>Kujaku intensity</span></div>
+        <div class="crowd-row">
+          <input type="range" class="edit-slider" id="kujaku-slider" min="0" max="100" step="1" value="45" aria-label="Kujaku intensity">
+          <div class="crowd-count" id="kujaku-count">光害</div>
+        </div>
+        <div class="crowd-ends"><span>ペンライト級 barely a penlight</span><span>失明級 blinding</span></div>
       </div>
       <div class="edit-sec">
         <div class="edit-label">メンバーカラー<span>Member colors · selected = your oshi 推し</span></div>
@@ -692,7 +707,7 @@
   var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
   /* the scene being edited: idol count + member colors (all 8 slots are
      kept, so shrinking then regrowing the group restores their colors) */
-  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72 }; // crowd = density 0..100
+  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45 }; // crowd/kujaku = 0..100
   var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
   function sceneColor(i) { return sceneCfg.colors[((i % sceneCfg.count) + sceneCfg.count) % sceneCfg.count]; }
   var GUARD_LINES = ["光害です！", "ペンライト下げて！", "ちょっと待って！", "明るすぎます！", "お客様！", "まぶしい！"];
@@ -2201,7 +2216,7 @@
 
   /* ---------------- edit scene menu ---------------- */
   function updateSceneSummary() {
-    var text = "アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    var text = "アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
     document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
   }
   function slotTextColor(hex) {
@@ -2248,6 +2263,7 @@
     });
     $("custom-color").value = sceneCfg.colors[selectedIdol];
     syncCrowdUI();
+    syncKujakuUI();
     updateSceneSummary();
   }
   function openEditor(returnId) {
@@ -2298,6 +2314,24 @@
     sceneCfg.crowd = clamp(+this.value, 0, 100);
     buildCrowd(); // live: the floor repacks behind the sheet
     syncCrowdUI();
+    updateSceneSummary();
+  });
+  function kujakuTier(v) {
+    return v < 16 ? "ペンライト級" :
+      v < 36 ? "ちょい明るい" :
+      v < 56 ? "光害" :
+      v < 76 ? "まぶしい" :
+      v < 91 ? "目が…" : "失明級";
+  }
+  function syncKujakuUI() {
+    $("kujaku-slider").value = sceneCfg.kujaku;
+    $("kujaku-count").textContent = kujakuTier(sceneCfg.kujaku);
+  }
+  $("kujaku-slider").addEventListener("input", function () {
+    sceneCfg.kujaku = clamp(+this.value, 0, 100);
+    // live behind the sheet: if the fan is up, syncEntities re-reads
+    // this every frame, so dragging to 失明級 whites out the preview
+    syncKujakuUI();
     updateSceneSummary();
   });
 
@@ -2601,32 +2635,60 @@
           0.05 * (1 - gEase) + twistS * 0.15 * gEase // in-plane rock
         );
       }
+      /* 孔雀強度 kujaku intensity, 0..1. Default 0.45 ≈ the original
+         rig. The low end is barely brighter than one penlight: tubes
+         glow like normal pens, almost no halo or spill. The top end
+         is exponential — emissive in the dozens, a venue-wide point
+         light, exposure blown out and a white wash over the screen.
+         失明級 means it. Everything is gated by gEase, so a lowered
+         or unassembled rig stays dark at any setting. */
+      var kt = clamp(sceneCfg.kujaku, 0, 100) / 100;
+      var kFlash = 0.5 + 0.5 * Math.sin(now * 11);
+      var tubeBoost = 0.72 + 16 * Math.pow(kt, 3.6);
+      var penGlowBoost = 0.45 + 2.2 * Math.pow(kt, 2.5);
+      var penGlowScale = 0.3 + 1.35 * Math.pow(kt, 2.6);
       pm.feathers.forEach(function (f) {
         var pulse = 0.5 + 0.5 * Math.sin(now * 11 + f.phase * 1.9);
         // held in hand before turning on: dark tubes, no glow at all
-        f.pen.userData.tubeMat.emissiveIntensity = gEase * (0.9 + pulse * 1.4);
-        tmpColor.set(f.pen.userData.colorHex).multiplyScalar(0.14 + 0.86 * gEase);
+        f.pen.userData.tubeMat.emissiveIntensity = gEase * (0.9 + pulse * 1.4) * tubeBoost;
+        tmpColor.set(f.pen.userData.colorHex)
+          .multiplyScalar((0.14 + 0.86 * gEase) * (1 + 2.2 * Math.pow(kt, 3) * gEase));
         f.pen.userData.tubeMat.color.copy(tmpColor);
-        // kept low so the flat semicircle of distinct tubes still reads
-        f.pen.userData.glow.material.opacity = gEase * (0.1 + pulse * 0.28);
+        // low settings keep the flat semicircle of distinct tubes
+        // readable; high settings let each tube bloom into the next
+        f.pen.userData.glow.material.opacity =
+          Math.min(0.95, gEase * (0.1 + pulse * 0.28) * penGlowBoost);
+        f.pen.userData.glow.scale.set(penGlowScale, penGlowScale, 1);
         f.pen.userData.glow.visible = gEase > 0.02;
       });
       var glowX = p.assembled ? pm.gadget.position.x : 0;
       var glowY = p.assembled ? pm.gadget.position.y + 0.5 : 1.6;
       var glowZ = p.assembled ? pm.gadget.position.z : 0;
-      var glowScale = p.assembled ? 0.8 + gEase * 1.7 : 1.3;
+      var glowScale = p.assembled ? 0.55 + gEase * (0.55 + 11 * Math.pow(kt, 2.4)) : 1.3;
       pm.halo.scale.set(glowScale, glowScale, 1);
-      pm.halo.material.opacity = p.assembled ? gEase * 0.32 : 0.08;
+      pm.halo.material.opacity = p.assembled ? gEase * (0.07 + 0.85 * Math.pow(kt, 1.8)) : 0.08;
       pm.halo.position.set(glowX, glowY, glowZ);
-      pm.core.scale.set(glowScale * 0.5, glowScale * 0.5, 1);
-      pm.core.material.opacity = p.assembled ? gEase * 0.3 : 0.06;
+      var coreScale = glowScale * (0.42 + 0.2 * kt);
+      pm.core.scale.set(coreScale, coreScale, 1);
+      pm.core.material.opacity = p.assembled ?
+        Math.min(0.98, gEase * (0.05 + 0.95 * Math.pow(kt, 1.7))) : 0.06;
       pm.core.position.set(glowX, glowY, glowZ);
-      pm.light.intensity = p.assembled ? gEase * 26 : 2.5;
+      // ~1.8 at the bottom, 26 at default, ~700 at 失明級
+      pm.light.intensity = p.assembled ?
+        gEase * 26 * Math.pow(10, (kt - 0.45) * 2.6) * (0.9 + 0.2 * kFlash) : 2.5;
+      pm.light.distance = 4 + 40 * Math.pow(kt, 1.8);
       pm.light.position.set(glowX, glowY + 0.2, glowZ);
-      var poolR = 0.9 + gEase * 1.9;
+      var poolR = 0.9 + gEase * (0.4 + 7.5 * Math.pow(kt, 2.3));
       pm.pool.scale.set(poolR, poolR, 1);
-      pm.pool.material.opacity = 0.04 + gEase * 0.3;
-      pm.ring.material.opacity = 0.5 + Math.sin(now * 5) * 0.22 + gEase * 0.25;
+      pm.pool.material.opacity = 0.04 + gEase * (0.05 + 0.75 * Math.pow(kt, 1.9));
+      pm.ring.material.opacity = Math.min(1, 0.5 + Math.sin(now * 5) * 0.22 + gEase * 0.25);
+      /* blinding: past ~まぶしい the whole frame starts to blow out,
+         hardest in first person with the fan overhead */
+      var blind = p.assembled ? gEase * Math.pow(kt, 3) : 0;
+      renderer.toneMappingExposure = 1.18 + blind * 1.5;
+      var washFlicker = reducedMotion ? 0.88 : 0.75 + 0.25 * kFlash;
+      $("kujaku-wash").style.opacity =
+        (blind * (camMode === "fp" && state === "playing" ? 0.72 : 0.5) * washFlicker).toFixed(3);
     }
     // guards
     if (guards) guards.forEach(function (g) {
