@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-11 — Wanted mode (GTA star system)
+
+- New game mode option in Edit scene: のんびり Sandbox (default) or
+  ★ 警備 Wanted.
+- Wanted: score while the light is out (+50/s at ★0 up to +300/s at
+  ★5) while heat climbs a 5-star system. Brighter 孔雀強度 heats
+  faster; guards chase faster and reinforcements arrive as stars rise;
+  heat drains slower the more stars you carry.
+- 分解する disassembles the fan to hide and lose heat (2.5s); holding
+  it dark in hand barely cools at all.
+- Caught below ★5: shoved down, light forced off. Caught at ★5: the
+  guard hoists you overhead and slams you （ドーン！退場！). Game over
+  shows final score, peak stars, light-out time, survival time.
+
 ## 2026-12-11 — Kujaku intensity slider
 
 - 孔雀強度 slider in Edit scene: ペンライト級 (barely a penlight) to
