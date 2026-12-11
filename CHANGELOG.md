@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-11 — JA/EN toggle, BPM input, dim UI, camera controls removed
+
+- Japanese/English toggle （日本語|EN) on start/pause panels and HUD,
+  defaulting to browser language. All UI strings switch; in-world
+  signage stays Japanese.
+- BPM is a user input in Edit scene (40–300, steppers), independent
+  of the YouTube song. Wrist twist, flashing, crowd bounce and synth
+  kick follow it.
+- HUD/controls fade to 38% after 2.5s idle during play; brighten on
+  interaction, pause or menu.
+- Camera switch, look joystick/drag-look and camera key removed;
+  fixed venue view. Movement stick spawns anywhere on the canvas.
+
 ## 2026-12-11 — Guard speed, flashlight fix, venue S/M/L
 
 - ★5 guards chase at exactly player speed (5.3).
