@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-11 — Wanted tuning + map size
+
+- Guards: one to start, second joins at ★3, two is the hard cap
+  (sandbox too). Chase speed 1.9 at ★1 rising to 4.85 at ★5 — way
+  slow at low heat, never faster than the player (5.3), sluggish
+  turning at low stars.
+- One touch at any star level slams you and ends the run.
+- Heat builds slowly while carrying the assembled fan dark; only
+  disassembling cools you off.
+- 会場サイズ / Map size slider in Edit scene （狭い 62% to ドーム級
+  145%), live-resizing floor, walls, stage, crowd and bounds.
+
 ## 2026-12-11 — Wanted mode (GTA star system)
 
 - New game mode option in Edit scene: のんびり Sandbox (default) or
