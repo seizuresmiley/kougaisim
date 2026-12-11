@@ -497,6 +497,59 @@
     #edit-screen .panel { width: min(500px, 62vw); max-height: calc(100dvh - 16px); }
   }
 
+  /* ---------- BPM field ---------- */
+  .bpm-row { display: flex; align-items: center; gap: 8px; }
+  .bpm-step {
+    flex: none; width: 46px; height: 46px; border-radius: 10px; cursor: pointer;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2);
+    color: #f2eaf8; font-size: 20px; font-family: inherit; font-weight: 800;
+  }
+  .bpm-step:active { background: rgba(255,255,255,.16); }
+  .bpm-input {
+    width: 104px; height: 46px; border-radius: 10px; text-align: center;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(10,6,16,.65);
+    color: #ffd23f; font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800;
+    font-size: 22px; font-variant-numeric: tabular-nums; outline: none;
+    user-select: text; -webkit-user-select: text; touch-action: auto;
+    -moz-appearance: textfield; appearance: textfield;
+  }
+  .bpm-input::-webkit-outer-spin-button, .bpm-input::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  .bpm-input:focus { border-color: #ffd23f; }
+  .bpm-unit { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; color: #a793bd; }
+  .bpm-note { margin-top: 7px; font-size: 11.5px; font-weight: 700; color: #a793bd; line-height: 1.45; }
+
+  /* ---------- dim UI while playing ---------- */
+  #hud, #wanted-hud, #hint, #touch-btns, #joy-hint {
+    transition: opacity .6s ease;
+  }
+  body.playing.ui-dim #hud, body.playing.ui-dim #wanted-hud,
+  body.playing.ui-dim #hint, body.playing.ui-dim #touch-btns,
+  body.playing.ui-dim #joy-hint { opacity: .38; }
+  @media (prefers-reduced-motion: reduce) {
+    #hud, #wanted-hud, #hint, #touch-btns, #joy-hint { transition: none; }
+  }
+
+  /* ---------- language toggle ---------- */
+  .panel { position: relative; }
+  .lang-toggle {
+    display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18);
+  }
+  .lang-toggle button {
+    border: none; background: transparent; color: #a793bd; cursor: pointer;
+    font-family: inherit; font-weight: 800; font-size: 12.5px;
+    padding: 6px 13px; border-radius: 999px; min-height: 32px;
+  }
+  .lang-toggle button.on { background: #ff3d7f; color: #fff; }
+  .panel > .lang-toggle { position: absolute; top: 14px; right: 14px; z-index: 2; }
+  #btn-lang { width: auto; padding: 0 13px; font-weight: 800; font-size: 13px; }
+  .edit-label span.edit-label-main, .custom-row label span.edit-label-main {
+    color: #f2f3f7; font-size: 13px; font-weight: 900; margin-left: 0;
+  }
+  .custom-row label span.edit-label-main { font-size: 12.5px; }
+
   /* ---------- 3d layers ---------- */
   .hidden { display: none !important; }
   #gl { position: absolute; inset: 0; }
@@ -589,17 +642,6 @@
     .assemble-btn.nudge { animation: none; }
   }
   #btn-jump { width: 70px; height: 70px; border-color: #2ee6e6; font-size: 12.5px; margin-right: 30px; }
-  #btn-camera { width: 64px; height: 64px; font-size: 14px; margin-right: 48px; }
-  #look-hint {
-    position: absolute; right: 118px; bottom: 24px; z-index: 6; pointer-events: none;
-    width: 84px; height: 84px; border-radius: 50%;
-    border: 2px dashed rgba(255,255,255,.22); background: rgba(26,14,34,.3);
-    display: none; place-items: center; text-align: center;
-    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 12px;
-    color: rgba(255,255,255,.5); line-height: 1.35;
-  }
-  #look-hint small { display: block; font-size: 9px; letter-spacing: .1em; color: rgba(255,255,255,.38); }
-  body.touch.playing #look-hint { display: grid; }
   .disclaimer { margin-top: 13px; font-size: 10.5px; color: #8d7fa8; font-weight: 700; line-height: 1.5; }
   #gl-error {
     position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 20;
@@ -621,42 +663,42 @@
   <div id="gl-error" class="hidden" role="alert"></div>
 
   <div id="hud">
-    <div class="live-chip"><b id="v-song">1曲目</b> · BPM <span id="v-bpm">128</span></div>
+    <div class="live-chip">♪ BPM <b id="v-bpm">128</b></div>
     <div id="hud-right">
-      <button class="icon-btn" id="btn-mute" aria-label="Toggle sound">♪</button>
-      <button class="icon-btn" id="btn-pause" aria-label="Pause">❚❚</button>
+      <button class="icon-btn" id="btn-lang" type="button" aria-label="Switch language">日本語</button>
+      <button class="icon-btn" id="btn-mute" aria-label="Toggle sound" data-i18n-aria="muteAria">♪</button>
+      <button class="icon-btn" id="btn-pause" aria-label="Pause" data-i18n-aria="pauseAria">❚❚</button>
     </div>
   </div>
 
   <div id="wanted-hud" aria-live="off">
     <div id="wanted-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
-    <div id="wanted-score"><small>SCORE</small><span id="wanted-score-v">0</span><span id="wanted-rate"></span></div>
+    <div id="wanted-score"><small data-i18n="scoreLabel">SCORE</small><span id="wanted-score-v">0</span><span id="wanted-rate"></span></div>
     <div id="wanted-heat"><div id="wanted-heat-fill"></div></div>
   </div>
 
-  <div id="hint"><b>WASD</b> move · <b>drag</b> look · <b>E</b> 組立/分解 assemble/disassemble · <b>F</b> 光害 on/off · <b>Space</b> jump · <b>C</b> camera</div>
+  <div id="hint" data-i18n-html="hintHtml"><b>WASD</b> move · <b>drag</b> look · <b>E</b> 組立/分解 assemble/disassemble · <b>F</b> 光害 on/off · <b>Space</b> jump · <b>C</b> camera</div>
 
-  <div id="joy-hint"><span>移動<small>DRAG</small></span></div>
+  <div id="joy-hint"><span><span data-i18n="joyMove">移動</span><small data-i18n="dragLabel">ドラッグ</small></span></div>
   <div id="touch-btns">
     <button class="assemble-btn" id="btn-assemble" type="button"><span class="assemble-fill" id="assemble-fill"></span><span class="assemble-text"><span id="assemble-main">組み立てる</span><small id="assemble-sub">ASSEMBLE THE LIGHT · 10s</small></span></button>
-    <button class="act-btn" id="btn-camera" type="button">視点<small id="camera-state">会場 CAM</small></button>
-    <button class="act-btn" id="btn-jump" type="button">ジャンプ<small>JUMP</small></button>
-    <button class="act-btn" id="btn-gadget" type="button">光害<small id="gadget-state">GADGET</small></button>
+    <button class="act-btn" id="btn-jump" type="button"><span data-i18n="jumpBtn">ジャンプ</span><small>JUMP</small></button>
+    <button class="act-btn" id="btn-gadget" type="button"><span data-i18n="gadgetBtn">光害</span><small id="gadget-state">未組立</small></button>
   </div>
-  <div id="look-hint"><span>視点<small>DRAG</small></span></div>
 
-  <div id="yt-dock" aria-label="YouTube player">
-    <div id="yt-head" title="Drag to move">
+  <div id="yt-dock" aria-label="YouTube player" data-i18n-aria="ytDockAria">
+    <div id="yt-head" title="Drag to move" data-i18n-title="ytHeadTitle">
       <span class="yt-note">♪</span>
       <div id="yt-title">YouTube</div>
-      <button class="yt-head-btn" id="yt-size" type="button" aria-label="Toggle player size" title="Player size">⤢</button>
-      <button class="yt-head-btn" id="yt-close" type="button" aria-label="Remove song" title="Remove song">✕</button>
+      <button class="yt-head-btn" id="yt-size" type="button" aria-label="Toggle player size" title="Player size" data-i18n-aria="ytSizeAria" data-i18n-title="ytSizeTitle">⤢</button>
+      <button class="yt-head-btn" id="yt-close" type="button" aria-label="Remove song" title="Remove song" data-i18n-aria="ytCloseAria" data-i18n-title="ytCloseTitle">✕</button>
     </div>
     <div id="yt-holder"></div>
   </div>
 
   <div class="overlay" id="start-screen">
     <div class="panel">
+      <div class="lang-toggle" role="group" aria-label="Language / 言語"><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">EN</button></div>
       <div class="pictogram" aria-hidden="true">
         <svg width="54" height="54" viewBox="0 0 54 54" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="24" cy="10" r="4.6" fill="#fff" stroke="none"/>
@@ -670,44 +712,45 @@
       <h1>Light Pollution <span class="glow">Simulator</span></h1>
       <p class="sub" id="start-sub">No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.</p>
       <div class="rules">
-        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). Dark in hand until <b>光害</b> raises it overhead, flashing as you twist your wrist side to side. <b>分解する</b> disassembles it to hide.</span></div>
-        <div class="rule"><span class="num">2</span><span class="ric">◎</span><span><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
-        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for game mode, your song, idol count, crowd density, venue size, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
+        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span data-i18n-html="rule1Html">Press <b>Assemble</b> to assemble the light (10 seconds). Dark in hand until <b>光害</b> raises it overhead, flashing as you twist your wrist side to side. <b>分解する</b> disassembles it to hide.</span></div>
+        <div class="rule"><span class="num">2</span><span class="ric">◎</span><span data-i18n-html="rule2Html"><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span data-i18n-html="rule3Html"><b>Edit scene</b> for game mode, your song, idol count, crowd density, venue size, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
         <div class="rule"><span class="num">4</span><span class="ric">↩</span><span id="rule-mode">Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
       </div>
-      <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
+      <button class="ghost-btn" id="btn-edit-start" type="button" data-i18n="editSceneBtn">✎ Edit scene</button>
       <div class="scene-summary"></div>
-      <button class="big-btn" id="btn-start">入場する — Start</button>
-      <div class="keys"><span class="keys-kb"><b>WASD</b> move &nbsp;<b>drag</b> look &nbsp;<b>E</b> 組立/分解 &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> jump &nbsp;<b>C</b> camera</span><span class="keys-touch">Left thumb drags to move, right thumb drags to look.<br><b>組み立てる</b> assembles the light, <b>分解する</b> hides it, <b>光害</b> raises it, <b>視点</b> switches camera.</span></div>
-      <div class="disclaimer">非公式ファンメイド · Unofficial fan-made simulator — not affiliated with any group, artist or venue.</div>
+      <button class="big-btn" id="btn-start" data-i18n="startBtn">Start</button>
+      <div class="keys"><span class="keys-kb" data-i18n-html="keysKbHtml"><b>WASD</b> move &nbsp;<b>drag</b> look &nbsp;<b>E</b> 組立/分解 &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> jump &nbsp;<b>C</b> camera</span><span class="keys-touch" data-i18n-html="keysTouchHtml">Left thumb drags to move, right thumb drags to look.<br><b>組み立てる</b> assembles the light, <b>分解する</b> hides it, <b>光害</b> raises it, <b>視点</b> switches camera.</span></div>
+      <div class="disclaimer" data-i18n="disclaimer">非公式ファンメイド · Unofficial fan-made simulator — not affiliated with any group, artist or venue.</div>
     </div>
   </div>
 
 
   <div class="overlay hidden" id="pause-screen">
     <div class="panel">
-      <div class="jp">休 憩</div>
-      <h1>Paused</h1>
-      <p class="sub">MC中。水分補給どうぞ。</p>
-      <button class="big-btn" id="btn-resume">Resume</button>
-      <button class="ghost-btn" id="btn-edit-pause" type="button" style="margin-top:12px">✎ シーン編集 — Edit scene</button>
+      <div class="lang-toggle" role="group" aria-label="Language / 言語"><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">EN</button></div>
+      <div class="jp" data-i18n="pauseKicker">休 憩</div>
+      <h1 data-i18n="pauseTitle">Paused</h1>
+      <p class="sub" data-i18n="pauseSub">MC中。水分補給どうぞ。</p>
+      <button class="big-btn" id="btn-resume" data-i18n="resumeBtn">Resume</button>
+      <button class="ghost-btn" id="btn-edit-pause" type="button" style="margin-top:12px" data-i18n="editSceneBtn">✎ Edit scene</button>
       <div class="scene-summary"></div>
     </div>
   </div>
   <div class="overlay hidden" id="over-screen">
     <div class="panel">
       <div class="jp-title">退場！</div>
-      <h1>Game Over</h1>
-      <p class="sub" id="over-sub" style="margin-bottom:0">捕まった。一発退場、警備に叩きつけられて光害はここまで。<br>Caught — one touch and security slammed you.</p>
-      <div class="final-score-label">SCORE</div>
+      <h1 data-i18n="overTitle">Game Over</h1>
+      <p class="sub" id="over-sub" style="margin-bottom:0">Caught — one touch and security slammed you.</p>
+      <div class="final-score-label" data-i18n="finalScoreLabel">SCORE</div>
       <div class="final-score" id="final-score">0</div>
       <div class="final-stats">
-        <div><div class="v" id="final-stars">★5</div><div class="k">MAX STARS</div></div>
-        <div><div class="v" id="final-lit">0:00</div><div class="k">LIGHT OUT</div></div>
-        <div><div class="v" id="final-time">0:00</div><div class="k">SURVIVED</div></div>
+        <div><div class="v" id="final-stars">★5</div><div class="k" data-i18n="finalStarsLabel">MAX STARS</div></div>
+        <div><div class="v" id="final-lit">0:00</div><div class="k" data-i18n="finalLitLabel">LIGHT OUT</div></div>
+        <div><div class="v" id="final-time">0:00</div><div class="k" data-i18n="finalTimeLabel">SURVIVED</div></div>
       </div>
-      <button class="big-btn" id="btn-retry" type="button">もう一度 — Retry</button>
-      <button class="ghost-btn" id="btn-menu" type="button">メニューに戻る — Menu</button>
+      <button class="big-btn" id="btn-retry" type="button" data-i18n="retryBtn">Retry</button>
+      <button class="ghost-btn" id="btn-menu" type="button" data-i18n="menuBtn">Menu</button>
       <div id="best-line"></div>
     </div>
   </div>
@@ -715,57 +758,67 @@
     <div class="panel">
       <div class="edit-head">
         <div>
-          <div class="edit-jp">シーン編集</div>
-          <div class="edit-title">Edit scene</div>
+          <div class="edit-jp" data-i18n="editKicker">シーン編集</div>
+          <div class="edit-title" data-i18n="editTitle">Edit scene</div>
         </div>
-        <button class="done-btn" id="btn-edit-done" type="button">完了 Done</button>
+        <button class="done-btn" id="btn-edit-done" type="button" data-i18n="doneBtn">Done</button>
       </div>
       <div class="yt-box">
-        <label for="yt-input-edit"><span>♪</span> 曲 — your song</label>
-        <p>Paste a YouTube link — it plays in the corner while you run, from the top when you enter. Some videos block embedding; if it won't play, try another upload.</p>
+        <label for="yt-input-edit" data-i18n-html="ytLabelHtml"><span>♪</span> Your song</label>
+        <p data-i18n="ytDesc">Paste a YouTube link — it plays in the corner while you run, from the top when you enter. Some videos block embedding; if it won't play, try another upload.</p>
         <div class="yt-row">
-          <input class="yt-input" id="yt-input-edit" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="youtube.com/watch?v=…" aria-label="YouTube link">
-          <button class="yt-load" type="button">Load</button>
+          <input class="yt-input" id="yt-input-edit" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="youtube.com/watch?v=…" aria-label="YouTube link" data-i18n-aria="ytInputAria">
+          <button class="yt-load" type="button" data-i18n="ytLoad">Load</button>
         </div>
         <div class="yt-status" role="status"></div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">ゲームモード<span>Game mode</span></div>
+        <div class="edit-label"><span class="edit-label-main" data-i18n="bpmLabel">テンポ</span><span data-i18n="bpmLabelSub">Tempo</span></div>
+        <div class="bpm-row">
+          <button class="bpm-step" id="bpm-down" type="button" aria-label="BPM −1">−</button>
+          <input class="bpm-input" id="bpm-input" type="number" inputmode="numeric" min="40" max="300" step="1" value="128" aria-label="BPM" data-i18n-aria="bpmInputAria">
+          <span class="bpm-unit">BPM</span>
+          <button class="bpm-step" id="bpm-up" type="button" aria-label="BPM +1">+</button>
+        </div>
+        <div class="bpm-note" data-i18n="bpmNote">手首のひねりと点滅はこのBPMに合わせる。YouTubeの曲とは別に設定できる。</div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label"><span class="edit-label-main" data-i18n="modeLabel">ゲームモード</span><span data-i18n="modeLabelSub">Game mode</span></div>
         <div class="mode-row" id="mode-row">
-          <button class="mode-btn" id="mode-sandbox" type="button" data-mode="sandbox" aria-pressed="true"><b>のんびり Sandbox</b><span>No score, no ejection. Security just stares.</span></button>
-          <button class="mode-btn" id="mode-wanted" type="button" data-mode="wanted" aria-pressed="false"><b>★ 警備 Wanted</b><span>Stars and score; one touch = slammed. Disassemble to cool off.</span></button>
+          <button class="mode-btn" id="mode-sandbox" type="button" data-mode="sandbox" aria-pressed="true"><b data-i18n="sandboxName">のんびり</b><span data-i18n="sandboxDesc">No score, no ejection. Security just stares.</span></button>
+          <button class="mode-btn" id="mode-wanted" type="button" data-mode="wanted" aria-pressed="false"><b data-i18n="wantedName">★ 警備モード</b><span data-i18n="wantedDesc">Stars and score; one touch = slammed. Disassemble to cool off.</span></button>
         </div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">アイドル人数<span>Idols</span></div>
+        <div class="edit-label"><span class="edit-label-main" data-i18n="idolsLabel">アイドル人数</span><span data-i18n="idolsLabelSub">Idols</span></div>
         <div class="count-row" id="count-row"><button class="count-btn" type="button" data-count="1" aria-label="1 idols">1</button><button class="count-btn" type="button" data-count="2" aria-label="2 idols">2</button><button class="count-btn" type="button" data-count="3" aria-label="3 idols">3</button><button class="count-btn" type="button" data-count="4" aria-label="4 idols">4</button><button class="count-btn" type="button" data-count="5" aria-label="5 idols">5</button><button class="count-btn" type="button" data-count="6" aria-label="6 idols">6</button><button class="count-btn" type="button" data-count="7" aria-label="7 idols">7</button><button class="count-btn" type="button" data-count="8" aria-label="8 idols">8</button></div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">観客密度<span>Crowd density</span></div>
+        <div class="edit-label"><span class="edit-label-main" data-i18n="crowdLabel">観客密度</span><span data-i18n="crowdLabelSub">Crowd density</span></div>
         <div class="crowd-row">
-          <input type="range" class="edit-slider" id="crowd-slider" min="0" max="100" step="1" value="72" aria-label="Crowd density">
+          <input type="range" class="edit-slider" id="crowd-slider" min="0" max="100" step="1" value="72" aria-label="Crowd density" data-i18n-aria="crowdSliderAria">
           <div class="crowd-count" id="crowd-count">約0人</div>
         </div>
-        <div class="crowd-ends"><span>ガラガラ sparse</span><span>ぎゅうぎゅう packed</span></div>
+        <div class="crowd-ends"><span data-i18n="crowdSparse">ガラガラ</span><span data-i18n="crowdPacked">ぎゅうぎゅう</span></div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">会場サイズ<span>Venue size</span></div>
+        <div class="edit-label"><span class="edit-label-main" data-i18n="venueLabel">会場サイズ</span><span data-i18n="venueLabelSub">Venue size</span></div>
         <div class="preset-row" id="map-row">
-          <button class="preset-btn" type="button" data-map="small" aria-pressed="false"><b>Small</b><span>狭い · cramped</span></button>
-          <button class="preset-btn on" type="button" data-map="medium" aria-pressed="true"><b>Medium</b><span>標準 · standard</span></button>
-          <button class="preset-btn" type="button" data-map="large" aria-pressed="false"><b>Large</b><span>ドーム級 · dome</span></button>
+          <button class="preset-btn" type="button" data-map="small" aria-pressed="false"><b data-i18n="mapSmallName">Small</b><span data-i18n="mapSmallDesc">cramped</span></button>
+          <button class="preset-btn on" type="button" data-map="medium" aria-pressed="true"><b data-i18n="mapMedName">Medium</b><span data-i18n="mapMedDesc">standard</span></button>
+          <button class="preset-btn" type="button" data-map="large" aria-pressed="false"><b data-i18n="mapLargeName">Large</b><span data-i18n="mapLargeDesc">dome-sized</span></button>
         </div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">孔雀強度<span>Kujaku intensity</span></div>
+        <div class="edit-label"><span class="edit-label-main" data-i18n="kujakuLabel">孔雀強度</span><span data-i18n="kujakuLabelSub">Kujaku intensity</span></div>
         <div class="crowd-row">
-          <input type="range" class="edit-slider" id="kujaku-slider" min="0" max="100" step="1" value="45" aria-label="Kujaku intensity">
+          <input type="range" class="edit-slider" id="kujaku-slider" min="0" max="100" step="1" value="45" aria-label="Kujaku intensity" data-i18n-aria="kujakuSliderAria">
           <div class="crowd-count" id="kujaku-count">光害</div>
         </div>
-        <div class="crowd-ends"><span>ペンライト級 barely a penlight</span><span>失明級 blinding</span></div>
+        <div class="crowd-ends"><span data-i18n="kujakuLow">ペンライト級</span><span data-i18n="kujakuHigh">失明級</span></div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">メンバーカラー<span>Member colors · selected = your oshi 推し</span></div>
+        <div class="edit-label"><span class="edit-label-main" data-i18n="colorsLabel">メンバーカラー</span><span data-i18n="colorsLabelSub">Member colors · selected = your oshi 推し</span></div>
         <div class="idol-slots" id="idol-slots"></div>
         <div class="palette" id="palette">
           <button class="swatch" type="button" data-color="#e5323e" style="background:#e5323e" aria-label="赤 red" title="赤 red"></button>
@@ -782,8 +835,8 @@
           <button class="swatch" type="button" data-color="#c0c8d8" style="background:#c0c8d8" aria-label="銀 silver" title="銀 silver"></button>
         </div>
         <div class="custom-row">
-          <label for="custom-color">カスタム<span>Custom</span></label>
-          <input type="color" id="custom-color" value="#ff4d8d" aria-label="Custom member color">
+          <label for="custom-color"><span class="edit-label-main" data-i18n="customLabel">カスタム</span><span data-i18n="customLabelSub">Custom</span></label>
+          <input type="color" id="custom-color" value="#ff4d8d" aria-label="Custom member color" data-i18n-aria="customColorAria">
         </div>
       </div>
     </div>
@@ -815,11 +868,270 @@
   var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
   /* the scene being edited: idol count + member colors (all 8 slots are
      kept, so shrinking then regrowing the group restores their colors) */
-  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, map: "medium", mode: "sandbox" }; // crowd/kujaku = 0..100; map: small | medium | large; mode: sandbox | wanted
+  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, map: "medium", mode: "sandbox", bpm: 128 }; // crowd/kujaku = 0..100; map: small | medium | large; mode: sandbox | wanted; bpm = user-set tempo, independent of any YouTube song
   function isWanted() { return sceneCfg.mode === "wanted"; }
+  /* ---------------- language: 日本語 / English ----------------
+     Every UI string lives in STR; static markup carries data-i18n
+     (text), data-i18n-html, data-i18n-aria or data-i18n-title, and
+     dynamic text goes through t(). In-world signage (非常口,
+     STAFF/警備, the 推 on the happi) stays Japanese in both —
+     it's a Tokyo live house either way. */
+  var lang = (navigator.language || "").toLowerCase().indexOf("ja") === 0 ? "ja" : "en";
+  var langReady = false; // full refresh (HUD etc.) once the scene exists
+  var ytStatusKey = "", ytStatusKind = "", lastOver = null;
+  var STR = {
+    ja: {
+      docTitle: "光害シミュレーター",
+      langAria: "英語に切り替え",
+      muteAria: "サウンド切替", pauseAria: "一時停止",
+      scoreLabel: "スコア",
+      hintHtml: "<b>WASD</b> 移動 · <b>E</b> 組立/分解 · <b>F</b> 光害 · <b>Space</b> ジャンプ",
+      joyMove: "移動", dragLabel: "ドラッグ",
+      jumpBtn: "ジャンプ", gadgetBtn: "光害",
+      ytDockAria: "YouTubeプレーヤー", ytHeadTitle: "ドラッグで移動",
+      ytSizeAria: "プレーヤーサイズ切替", ytSizeTitle: "サイズ",
+      ytCloseAria: "曲を外す", ytCloseTitle: "曲を外す",
+      rule1Html: "<b>組み立てる</b>を押して光害を組み立てよう（10秒）。<b>光害</b>ボタンで頭上に掲げるまでは手の中で消灯状態。掲げたら手首を左右にひねって点滅。隠れるには<b>分解する</b>。",
+      rule2Html: "<b>WASD</b>かスティックで移動、<b>Space</b>／ジャンプでビートに跳ねよう。",
+      rule3Html: "<b>シーン編集</b>でゲームモード、自分の曲、BPM、アイドル人数、観客密度、会場サイズ、メンバーカラー、孔雀強度（失明級まで）を設定。推しの色が扇の中心に来る。",
+      editSceneBtn: "✎ シーン編集", startBtn: "入場する",
+      keysKbHtml: "<b>WASD</b> 移動 &nbsp;<b>E</b> 組立/分解 &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> ジャンプ",
+      keysTouchHtml: "ドラッグで移動。<br><b>組み立てる</b>で組立、<b>分解する</b>で隠れて、<b>光害</b>で掲げよう。",
+      disclaimer: "非公式ファンメイドシミュレーター — どのグループ、アーティスト、会場とも関係ありません。",
+      pauseKicker: "休 憩", pauseTitle: "一時停止",
+      pauseSub: "MC中。水分補給どうぞ。", resumeBtn: "再開する",
+      overTitle: "ゲームオーバー", finalScoreLabel: "スコア",
+      finalStarsLabel: "最高★", finalLitLabel: "点灯時間", finalTimeLabel: "生存時間",
+      retryBtn: "もう一度", menuBtn: "メニューに戻る",
+      editKicker: "EDIT SCENE", editTitle: "シーン編集", doneBtn: "完了",
+      ytLabelHtml: "<span>♪</span> 自分の曲",
+      ytDesc: "YouTubeリンクを貼ると隅で再生しながら走れる。入場時に最初から再生。埋め込み不可の動画もあるので、再生できない場合は別の動画を試して。",
+      ytLoad: "読み込む", ytInputAria: "YouTubeリンク",
+      bpmLabel: "テンポ", bpmLabelSub: "Tempo", bpmInputAria: "BPM（テンポ）",
+      bpmNote: "手首のひねりと点滅はこのBPMに合わせる。YouTubeの曲とは別に設定できる。",
+      summaryBpm: "BPM {n}",
+      modeLabel: "ゲームモード", modeLabelSub: "Game mode",
+      sandboxName: "のんびり", sandboxDesc: "スコアなし、退場なし。警備は見てるだけ。",
+      wantedName: "★ 警備モード", wantedDesc: "★とスコア。一度触れたら叩きつけられる。分解して冷まそう。",
+      idolsLabel: "アイドル人数", idolsLabelSub: "Idols",
+      crowdLabel: "観客密度", crowdLabelSub: "Crowd density",
+      crowdSliderAria: "観客密度", crowdSparse: "ガラガラ", crowdPacked: "ぎゅうぎゅう",
+      venueLabel: "会場サイズ", venueLabelSub: "Venue size",
+      mapSmallName: "小", mapSmallDesc: "狭い",
+      mapMedName: "中", mapMedDesc: "標準",
+      mapLargeName: "大", mapLargeDesc: "ドーム級",
+      kujakuLabel: "孔雀強度", kujakuLabelSub: "Kujaku intensity",
+      kujakuSliderAria: "孔雀強度", kujakuLow: "ペンライト級", kujakuHigh: "失明級",
+      colorsLabel: "メンバーカラー", colorsLabelSub: "Member colors · 選択中 = 推し",
+      customLabel: "カスタム", customLabelSub: "Custom",
+      customColorAria: "カスタムメンバーカラー",
+      startSubSandbox: "スコアなし、退場なし。観客と、完全に違法なペンライトの扇だけ。",
+      startSubWanted: "警備モード：光を出すとスコア獲得、★が多いほど高得点。ただし警備に一度触れたら叩きつけられてゲームオーバー。",
+      ruleModeSandboxHtml: "フロアを歩き回って、ビートで跳んで、警備に気づかれよう。それがこのシミュレーターの全部。（刺激が欲しい？シーン編集 → ★ 警備モード）",
+      ruleModeWantedHtml: "点灯中は熱が急上昇、組み立てたまま消灯で持ち歩いても少しずつ上昇 — 冷めるのは<b>分解する</b>だけ（冷却中は★が点滅）。警備は1人、★3で2人目。★が上がるほど、点灯が長いほど速くなり、★5ではあなたと同速。<b>一発で叩きつけられて</b>、最終スコア表示。",
+      summarySandbox: "のんびり", summaryWanted: "★警備モード",
+      summaryIdols: "アイドル{n}人", summaryCrowd: "観客約{n}人",
+      summaryVenue: "会場{label}", summaryKujaku: "孔雀{tier}",
+      summarySong: "♪ 曲設定済み", summaryNoSong: "曲なし",
+      mapLabels: { small: "狭い", medium: "標準", large: "ドーム級" },
+      kujakuTiers: ["ペンライト級", "ちょい明るい", "光害", "まぶしい", "目が…", "失明級"],
+      crowdCount: "約{n}人",
+      gadgetOn: "点灯中", gadgetDisassembling: "分解中…", gadgetInHand: "手持ち",
+      gadgetAssembling: "組み立て中…", gadgetNotBuilt: "未組立",
+      heating: "▲ 熱上昇", cooling: "▼ 冷却中",
+      asmDisassemblingMain: "分解中… {p}%", asmLeft: "残り {s}秒",
+      asmDisassembleMain: "分解する",
+      asmDisassembleSubWanted: "隠れて熱を冷ます", asmDisassembleSub: "片付ける",
+      asmAssemblingMain: "組み立て中… {p}%",
+      asmAssembleMain: "組み立てる", asmAssembleSub: "光害を組み立てる · 10秒",
+      fDisassemblingHide: "分解中…隠れろ",
+      fHidden: "隠れた！熱を冷ませ", fDisassembled: "分解完了",
+      fAssembling: "組み立て中…",
+      fAssembledWanted: "組み立て完了！熱が上がる", fAssembled: "組み立て完了！",
+      fDisassembling: "分解中…", fAssembleFirst: "まず組み立てて！",
+      fLit: "光害点灯！",
+      fOffWanted: "消灯。分解しないと熱が上がる", fOff: "消灯。",
+      fShowStart: "開演！",
+      fWantedStart: "★ 警備モード — 一発退場、組み立てただけでも熱が上がる",
+      starLines: ["", "★1 警備が気づいた — 一発退場", "★2 追ってくる！",
+        "★3 警備増員！2人目", "★4 本気だ、隠れろ", "★5 最高警戒！捕まるな"],
+      fReinforcement: "警備増員！2人目", fEscaped: "逃げ切った！",
+      fCooledTo: "★{n} まで冷えた",
+      fGotcha: "御用！", fSlam: "ドーン！退場！",
+      fGuardAdded: "警備が増えた",
+      guardLines: ["光害です！", "ペンライト下げて！", "ちょっと待って！",
+        "明るすぎます！", "お客様！", "まぶしい！"],
+      overSub: "★{n}で捕まった。一発退場、警備に叩きつけられて光害はここまで。",
+      bestNew: "自己ベスト更新！", bestLine: "このセッションのベスト: {n}",
+      ytCantPlay: "再生できません",
+      ytEmbedErr: "この動画はここでは埋め込み再生できないみたい（投稿者がブロックしている可能性）。別のリンクや動画を試して。",
+      ytLoadedPaused: "読み込み完了 — 再開すると再生開始。バーをドラッグで移動できる。",
+      ytLoaded: "読み込み完了 — 始まらなければ動画の再生をタップ。入場時に最初から再生。",
+      ytBadLink: "YouTubeリンクに見えない。watch、youtu.be、Shorts、live、Musicのリンクを貼って。",
+      glError: "3D表示を開始できませんでした。WebGL対応ブラウザで開いてください。",
+      displayError: "表示エラー: ",
+      idolSlotAria: "アイドル{n}の色 {color}",
+      countAria: "{n}人",
+      colorNames: ["赤", "ピンク", "オレンジ", "黄", "緑", "ミント", "水色", "青", "紫", "マゼンタ", "白", "銀"]
+    },
+    en: {
+      docTitle: "光害シミュレーター — Light Pollution Simulator",
+      langAria: "Switch to Japanese",
+      muteAria: "Toggle sound", pauseAria: "Pause",
+      scoreLabel: "SCORE",
+      hintHtml: "<b>WASD</b> move · <b>E</b> assemble/disassemble · <b>F</b> light · <b>Space</b> jump",
+      joyMove: "Move", dragLabel: "DRAG",
+      jumpBtn: "Jump", gadgetBtn: "Light",
+      ytDockAria: "YouTube player", ytHeadTitle: "Drag to move",
+      ytSizeAria: "Toggle player size", ytSizeTitle: "Player size",
+      ytCloseAria: "Remove song", ytCloseTitle: "Remove song",
+      rule1Html: "Press <b>Assemble</b> to build the light (10 seconds). It stays dark in hand until <b>Light</b> raises it overhead, flashing as you twist your wrist side to side. <b>Disassemble</b> takes it apart to hide.",
+      rule2Html: "<b>Move</b> with WASD or the thumb stick; <b>Space</b> / Jump bounces on the beat.",
+      rule3Html: "<b>Edit scene</b> for game mode, your song, BPM, idol count, crowd density, venue size, member colors and kujaku intensity (up to blinding) — your oshi's color sits at the center of the fan.",
+      editSceneBtn: "✎ Edit scene", startBtn: "Start",
+      keysKbHtml: "<b>WASD</b> move &nbsp;<b>E</b> assemble/disassemble &nbsp;<b>F</b> light &nbsp;<b>Space</b> jump",
+      keysTouchHtml: "Drag to move.<br><b>Assemble</b> builds the light, <b>Disassemble</b> hides it, <b>Light</b> raises it.",
+      disclaimer: "Unofficial fan-made simulator — not affiliated with any group, artist or venue.",
+      pauseKicker: "MC BREAK", pauseTitle: "Paused",
+      pauseSub: "MC break. Hydrate.", resumeBtn: "Resume",
+      overTitle: "Game Over", finalScoreLabel: "SCORE",
+      finalStarsLabel: "MAX STARS", finalLitLabel: "LIGHT OUT", finalTimeLabel: "SURVIVED",
+      retryBtn: "Retry", menuBtn: "Menu",
+      editKicker: "シーン編集", editTitle: "Edit scene", doneBtn: "Done",
+      ytLabelHtml: "<span>♪</span> Your song",
+      ytDesc: "Paste a YouTube link — it plays in the corner while you run, from the top when you enter. Some videos block embedding; if it won't play, try another upload.",
+      ytLoad: "Load", ytInputAria: "YouTube link",
+      bpmLabel: "Tempo", bpmLabelSub: "テンポ", bpmInputAria: "BPM (tempo)",
+      bpmNote: "The wrist twist and flashing follow this BPM — set it yourself, with or without a YouTube song.",
+      summaryBpm: "BPM {n}",
+      modeLabel: "Game mode", modeLabelSub: "ゲームモード",
+      sandboxName: "Sandbox", sandboxDesc: "No score, no ejection. Security just stares.",
+      wantedName: "★ Wanted", wantedDesc: "Stars and score; one touch = slammed. Disassemble to cool off.",
+      idolsLabel: "Idols", idolsLabelSub: "アイドル人数",
+      crowdLabel: "Crowd density", crowdLabelSub: "観客密度",
+      crowdSliderAria: "Crowd density", crowdSparse: "sparse", crowdPacked: "packed",
+      venueLabel: "Venue size", venueLabelSub: "会場サイズ",
+      mapSmallName: "Small", mapSmallDesc: "cramped",
+      mapMedName: "Medium", mapMedDesc: "standard",
+      mapLargeName: "Large", mapLargeDesc: "dome-sized",
+      kujakuLabel: "Kujaku intensity", kujakuLabelSub: "孔雀強度",
+      kujakuSliderAria: "Kujaku intensity", kujakuLow: "barely a penlight", kujakuHigh: "blinding",
+      colorsLabel: "Member colors", colorsLabelSub: "メンバーカラー · selected = your oshi",
+      customLabel: "Custom", customLabelSub: "カスタム",
+      customColorAria: "Custom member color",
+      startSubSandbox: "No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.",
+      startSubWanted: "Wanted mode: the light earns score, every star pays more — and one touch from security slams you. Game over.",
+      ruleModeSandboxHtml: "Wander the floor, jump on the beat, let security notice you. That's the whole simulator. (Want stakes? Edit scene → ★ Wanted.)",
+      ruleModeWantedHtml: "Heat rises fast while lit, slowly while you carry the assembled fan dark — only <b>Disassemble</b> cools you off (stars flash while you do). One guard, a second at ★3, faster per star and the longer the light stays out — at ★5 exactly as fast as you. <b>One touch = slammed</b>, final score shown.",
+      summarySandbox: "Sandbox", summaryWanted: "★ Wanted",
+      summaryIdols: "{n} idols", summaryCrowd: "~{n} crowd",
+      summaryVenue: "{label} venue", summaryKujaku: "kujaku: {tier}",
+      summarySong: "♪ song set", summaryNoSong: "no song",
+      mapLabels: { small: "small", medium: "standard", large: "dome" },
+      kujakuTiers: ["penlight-grade", "a bit bright", "light pollution", "dazzling", "my eyes…", "blinding"],
+      crowdCount: "~{n}",
+      gadgetOn: "LIT", gadgetDisassembling: "TAKING APART", gadgetInHand: "IN HAND",
+      gadgetAssembling: "ASSEMBLING", gadgetNotBuilt: "NOT BUILT",
+      heating: "▲ HEAT RISING", cooling: "▼ COOLING",
+      asmDisassemblingMain: "Taking apart… {p}%", asmLeft: "{s}s LEFT",
+      asmDisassembleMain: "Disassemble",
+      asmDisassembleSubWanted: "HIDE · LOSE HEAT", asmDisassembleSub: "PUT IT AWAY",
+      asmAssemblingMain: "Assembling… {p}%",
+      asmAssembleMain: "Assemble", asmAssembleSub: "THE LIGHT · 10s",
+      fDisassemblingHide: "Taking it apart… hide!",
+      fHidden: "Hidden! Let the heat drain", fDisassembled: "Taken apart",
+      fAssembling: "Assembling…",
+      fAssembledWanted: "Assembled! Heat is rising", fAssembled: "Assembled!",
+      fDisassembling: "Taking it apart…", fAssembleFirst: "Assemble it first!",
+      fLit: "Light pollution on!",
+      fOffWanted: "Off. Heat rises until you disassemble", fOff: "Off.",
+      fShowStart: "Showtime!",
+      fWantedStart: "★ Wanted — one touch and you're out; heat rises just carrying it assembled",
+      starLines: ["", "★1 Security noticed — one touch and you're out", "★2 They're chasing you!",
+        "★3 Reinforcement! A second guard", "★4 They're serious. Hide!", "★5 Max alert! Don't get caught"],
+      fReinforcement: "Reinforcement! A second guard", fEscaped: "You shook them off!",
+      fCooledTo: "Cooled to ★{n}",
+      fGotcha: "Gotcha!", fSlam: "SLAMMED! You're out!",
+      fGuardAdded: "Another guard showed up",
+      guardLines: ["That's light pollution!", "Lower that penlight!", "Hold it right there!",
+        "Way too bright!", "Excuse me!", "My eyes!"],
+      overSub: "Caught at ★{n} — one touch and security slammed you. That's the end of your light pollution.",
+      bestNew: "New session best!", bestLine: "Session best: {n}",
+      ytCantPlay: "Can't play this video",
+      ytEmbedErr: "That video can't be embedded here (the uploader may block it). Try another link or upload.",
+      ytLoadedPaused: "Loaded — it starts when you resume. Drag the player's bar to move it.",
+      ytLoaded: "Loaded — tap play on the video if it doesn't start. It restarts from the top when you enter.",
+      ytBadLink: "That doesn't look like a YouTube link. Paste a watch, youtu.be, Shorts, live or Music link.",
+      glError: "Couldn't start 3D rendering. Please open this in a WebGL-capable browser.",
+      displayError: "Display error: ",
+      idolSlotAria: "Idol {n} color {color}",
+      countAria: "{n} idols",
+      colorNames: ["red", "pink", "orange", "yellow", "green", "mint", "cyan", "blue", "purple", "magenta", "white", "silver"]
+    }
+  };
+  function t(key, vars) {
+    var str = STR[lang][key];
+    if (str == null) str = STR.en[key] != null ? STR.en[key] : key;
+    if (vars) for (var k in vars) str = str.split("{" + k + "}").join(vars[k]);
+    return str;
+  }
+  function applyLang(next) {
+    lang = next === "ja" ? "ja" : "en";
+    document.documentElement.lang = lang;
+    document.title = t("docTitle");
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      el.setAttribute("aria-label", t(el.dataset.i18nAria));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function (el) {
+      el.setAttribute("title", t(el.dataset.i18nTitle));
+    });
+    document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+      var on = b.dataset.lang === lang;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var lb = $("btn-lang");
+    lb.textContent = lang === "ja" ? "EN" : "日本語";
+    lb.setAttribute("aria-label", t("langAria"));
+    document.querySelectorAll("#palette .swatch").forEach(function (sw, i) {
+      var name = STR[lang].colorNames[i] || "";
+      sw.setAttribute("aria-label", name);
+      sw.setAttribute("title", name);
+    });
+    document.querySelectorAll("#count-row .count-btn").forEach(function (b) {
+      b.setAttribute("aria-label", t("countAria", { n: b.dataset.count }));
+    });
+    document.querySelectorAll("#idol-slots .idol-slot").forEach(function (b) {
+      b.setAttribute("aria-label", t("idolSlotAria", {
+        n: +b.dataset.idx + 1, color: sceneCfg.colors[+b.dataset.idx]
+      }));
+    });
+    updateModeUI();
+    syncCrowdUI();
+    syncKujakuUI();
+    syncBpmUI();
+    updateSceneSummary();
+    if (ytStatusKey) renderYtStatus();
+    if (typeof ytState !== "undefined" && ytState === -1) $("yt-title").textContent = t("ytCantPlay");
+    if (lastOver) renderOverText();
+    if (langReady) updateHUD();
+  }
+  document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+    b.addEventListener("click", function () { applyLang(b.dataset.lang); });
+  });
+  $("btn-lang").addEventListener("click", function () {
+    applyLang(lang === "ja" ? "en" : "ja");
+  });
+  applyLang(lang);
+
   var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
   function sceneColor(i) { return sceneCfg.colors[((i % sceneCfg.count) + sceneCfg.count) % sceneCfg.count]; }
-  var GUARD_LINES = ["光害です！", "ペンライト下げて！", "ちょっと待って！", "明るすぎます！", "お客様！", "まぶしい！"];
   var rnd = function (a, b) { return a + Math.random() * (b - a); };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var dist2 = function (ax, az, bx, bz) { var dx = ax - bx, dz = az - bz; return dx * dx + dz * dz; };
@@ -880,7 +1192,7 @@
     renderer = new THREE.WebGLRenderer({ antialias: !softwareGL, powerPreference: "high-performance" });
   } catch (e) {
     var ge = $("gl-error");
-    ge.textContent = "3D表示を開始できませんでした。WebGL対応ブラウザで開いてください。(" + e.message + ")";
+    ge.textContent = t("glError") + " (" + e.message + ")";
     ge.classList.remove("hidden");
     return;
   }
@@ -1859,11 +2171,10 @@
   }
   resetWanted();
   var player, guards, crowd, spots;
-  var elapsed, song, bpm, beatT, beatCount;
+  var elapsed, bpm, beatT, beatCount;
   var guardT, shake, flashRed;
-  var camMode = "venue"; // venue | fp
-  var lookYaw = 0, lookPitch = 0;
-  bpm = 128; elapsed = 0;
+  var lookYaw = 0; // fixed venue camera; only the slam swings it, reset() restores 0
+  bpm = sceneCfg.bpm; elapsed = 0;
   playerMesh = buildPlayerMesh();
   rebuildIdols();
 
@@ -1942,7 +2253,7 @@
     if (guards) guards.forEach(function (g) { scene3.remove(g.mesh.group); g.bubble.remove(); });
     guards = [];
     clearFloaters();
-    elapsed = 0; song = 1; bpm = 128;
+    elapsed = 0; bpm = sceneCfg.bpm; lookYaw = 0;
     beatT = 0; beatCount = 0; guardT = 40; shake = 0; flashRed = 0;
     spots = [
       { x: -5 * mapScale(), z: 1 * mapScale(), r: 2.5, phase: 0 },
@@ -2073,7 +2384,6 @@
   /* ---------------- input ---------------- */
   var keys = {};
   var joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-  var look = { active: false, id: null, lx: 0, ly: 0 };
   window.addEventListener("keydown", function (e) {
     // typing a YouTube link is not gameplay
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
@@ -2088,7 +2398,6 @@
       if (k === "e" || k === "r" || k === "x") toggleAssemble();
       if (k === "f" || k === "g") toggleGadget();
       if (k === " ") tryJump();
-      if (k === "c" || k === "v") toggleCamera();
       if (k === "p" || k === "escape") pauseGame();
     } else if (state === "paused" && (k === "p" || k === "escape" || k === " ")) resumeGame();
     else if (state === "menu" && (k === " " || k === "enter")) startGame();
@@ -2103,14 +2412,10 @@
     var r = canvas.getBoundingClientRect();
     var px = e.clientX - r.left, py = e.clientY - r.top;
     var isTouchPtr = e.pointerType === "touch" || e.pointerType === "pen";
-    if (isTouchPtr && px < W * 0.45 && !joy.active) {
-      joy.active = true; joy.id = e.pointerId;
-      joy.ox = px; joy.oy = py; joy.dx = 0; joy.dy = 0;
-      document.body.classList.add("joy-used");
-    } else if (!look.active) {
-      look.active = true; look.id = e.pointerId;
-      look.lx = px; look.ly = py;
-    } else return;
+    if (!isTouchPtr || joy.active) return;
+    joy.active = true; joy.id = e.pointerId;
+    joy.ox = px; joy.oy = py; joy.dx = 0; joy.dy = 0;
+    document.body.classList.add("joy-used");
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   });
   canvas.addEventListener("pointermove", function (e) {
@@ -2126,16 +2431,10 @@
         joy.oy = py - joy.dy / m * 52;
         joy.dx = joy.dx / m * 52; joy.dy = joy.dy / m * 52;
       }
-    } else if (look.active && e.pointerId === look.id) {
-      e.preventDefault();
-      lookYaw -= (px - look.lx) * 0.0052;
-      lookPitch = clamp(lookPitch - (py - look.ly) * 0.0042, -0.6, 0.8);
-      look.lx = px; look.ly = py;
     }
   });
   function joyEnd(e) {
     if (e.pointerId === joy.id) { joy.active = false; joy.dx = joy.dy = 0; }
-    if (e.pointerId === look.id) { look.active = false; }
   }
   canvas.addEventListener("pointerup", joyEnd);
   canvas.addEventListener("pointercancel", joyEnd);
@@ -2147,7 +2446,6 @@
   bindBtn("btn-assemble", function () { if (state === "playing") toggleAssemble(); });
   bindBtn("btn-gadget", function () { if (state === "playing") toggleGadget(); });
   bindBtn("btn-jump", function () { if (state === "playing") tryJump(); });
-  bindBtn("btn-camera", function () { if (state === "playing") toggleCamera(); });
 
   /* ---------------- actions ---------------- */
   var ASSEMBLE_SECONDS = 10;
@@ -2166,7 +2464,7 @@
     player.disassembleT = 0;
     player.disassembleLast = performance.now();
     buzz(12);
-    floater(player.x, player.z, "分解中…隠れろ", "#2ee6e6", 17, 2.9);
+    floater(player.x, player.z, t("fDisassemblingHide"), "#2ee6e6", 17, 2.9);
     beep(740, 0.12, "triangle", 0.05, 440);
     updateHUD();
   }
@@ -2176,7 +2474,7 @@
     player.gadgetOn = false;
     player.gadgetT = 0;
     buzz([14, 40, 14]);
-    floater(player.x, player.z, isWanted() && wanted.heat > 0 ? "隠れた！熱を冷ませ" : "分解完了", "#2ee6e6", 18, 2.9);
+    floater(player.x, player.z, isWanted() && wanted.heat > 0 ? t("fHidden") : t("fDisassembled"), "#2ee6e6", 18, 2.9);
     beep(587, 0.12, "triangle", 0.06);
     setTimeout(function () { beep(880, 0.18, "triangle", 0.06); }, 110);
     updateHUD();
@@ -2187,7 +2485,7 @@
     player.assembleT = 0;
     player.assembleLast = performance.now();
     buzz(12);
-    floater(player.x, player.z, "組み立て中…", "#ffd23f", 17, 2.9);
+    floater(player.x, player.z, t("fAssembling"), "#ffd23f", 17, 2.9);
     beep(520, 0.12, "triangle", 0.05);
     updateHUD();
   }
@@ -2197,20 +2495,20 @@
     player.gadgetOn = false; // assembled and in hand, still dark
     player.gadgetT = 0;
     buzz([14, 40, 14]);
-    floater(player.x, player.z, isWanted() ? "組み立て完了！熱が上がる" : "組み立て完了！", "#ffd23f", 19, 2.9);
+    floater(player.x, player.z, isWanted() ? t("fAssembledWanted") : t("fAssembled"), "#ffd23f", 19, 2.9);
     beep(784, 0.12, "triangle", 0.06);
     setTimeout(function () { beep(1175, 0.2, "triangle", 0.06); }, 110);
     updateHUD();
   }
   function toggleGadget() {
     if (player.disassembling) {
-      floater(player.x, player.z, "分解中…", "#2ee6e6", 16, 2.9);
+      floater(player.x, player.z, t("fDisassembling"), "#2ee6e6", 16, 2.9);
       beep(330, 0.14, "triangle", 0.05);
       return;
     }
     if (!player.assembled) {
       // nothing to switch on yet: point at the assemble button
-      floater(player.x, player.z, player.assembling ? "組み立て中…" : "まず組み立てて！", "#ffd23f", 16, 2.9);
+      floater(player.x, player.z, player.assembling ? t("fAssembling") : t("fAssembleFirst"), "#ffd23f", 16, 2.9);
       beep(330, 0.14, "triangle", 0.05);
       var ab = $("btn-assemble");
       ab.classList.remove("nudge");
@@ -2221,13 +2519,13 @@
     player.gadgetOn = !player.gadgetOn;
     buzz(player.gadgetOn ? [14, 40, 14] : 10);
     if (player.gadgetOn) {
-      floater(player.x, player.z, "光害点灯！", "#ffd23f", 20, 3.4);
+      floater(player.x, player.z, t("fLit"), "#ffd23f", 20, 3.4);
       beep(660, 0.12, "triangle", 0.07);
       setTimeout(function () { beep(880, 0.12, "triangle", 0.07); }, 90);
       setTimeout(function () { beep(1320, 0.22, "triangle", 0.07); }, 180);
       burst(player.x, player.z, sceneCfg.colors[selectedIdol], 18, 3.4, 2.6);
     } else {
-      floater(player.x, player.z, isWanted() ? "消灯。分解しないと熱が上がる" : "消灯。", "#9aa1b5", 14, 3.0);
+      floater(player.x, player.z, isWanted() ? t("fOffWanted") : t("fOff"), "#9aa1b5", 14, 3.0);
       beep(520, 0.16, "triangle", 0.05, 300);
     }
     updateHUD();
@@ -2237,12 +2535,6 @@
     player.jumpV = 6.4;
     buzz(8);
     beep(440, 0.14, "sine", 0.04, 760);
-  }
-  function toggleCamera() {
-    camMode = camMode === "venue" ? "fp" : "venue";
-    floater(player.x, player.z, camMode === "fp" ? "一人称" : "会場カメラ", "#2ee6e6", 15, 3.0);
-    beep(camMode === "fp" ? 980 : 740, 0.1, "triangle", 0.05);
-    updateHUD();
   }
   function moveDir() {
     var x = 0, z = 0;
@@ -2273,15 +2565,30 @@
   }
 
   /* ---------------- game flow ---------------- */
+  /* HUD/controls fade while the game runs; any interaction, pause
+     or menu brings them back to full brightness */
+  var uiDimTimer = null;
+  function pokeUI() {
+    document.body.classList.remove("ui-dim");
+    if (uiDimTimer) clearTimeout(uiDimTimer);
+    uiDimTimer = setTimeout(function () {
+      if (state === "playing") document.body.classList.add("ui-dim");
+    }, 2500);
+  }
+  window.addEventListener("pointerdown", pokeUI, true);
+  window.addEventListener("pointermove", function (e) { if (e.buttons) pokeUI(); }, true);
+  window.addEventListener("keydown", pokeUI, true);
+  window.addEventListener("wheel", pokeUI, true);
   function startGame() {
     audio(); reset(); state = "playing";
+    pokeUI();
     ytPlay(true); // your song, from the top (or its start time)
     document.body.classList.add("playing");
     $("start-screen").classList.add("hidden");
     $("pause-screen").classList.add("hidden");
     $("over-screen").classList.add("hidden");
-    floater(0, 0, "開演！", "#ffd23f", 30, 3.4);
-    if (isWanted()) floater(0, 3 * mapScale(), "★ 警備モード — 一発退場、組み立てただけでも熱が上がる", "#ffd23f", 17, 3.2);
+    floater(0, 0, t("fShowStart"), "#ffd23f", 30, 3.4);
+    if (isWanted()) floater(0, 3 * mapScale(), t("fWantedStart"), "#ffd23f", 17, 3.2);
     beep(660, 0.14, "triangle", 0.07); setTimeout(function () { beep(990, 0.2, "triangle", 0.07); }, 130);
     updateHUD();
   }
@@ -2294,8 +2601,8 @@
     updateHUD();
     updateSceneSummary();
   }
-  function pauseGame() { if (state !== "playing") return; state = "paused"; document.body.classList.remove("playing"); joy.active = false; joy.dx = joy.dy = 0; ytPause(); $("pause-screen").classList.remove("hidden"); }
-  function resumeGame() { if (state !== "paused") return; state = "playing"; if (player && player.assembling) player.assembleLast = performance.now(); if (player && player.disassembling) player.disassembleLast = performance.now(); document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
+  function pauseGame() { if (state !== "playing") return; state = "paused"; document.body.classList.remove("ui-dim"); document.body.classList.remove("playing"); joy.active = false; joy.dx = joy.dy = 0; ytPause(); $("pause-screen").classList.remove("hidden"); }
+  function resumeGame() { if (state !== "paused") return; state = "playing"; pokeUI(); if (player && player.assembling) player.assembleLast = performance.now(); if (player && player.disassembling) player.disassembleLast = performance.now(); document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
   $("btn-start").addEventListener("click", startGame);
   $("btn-retry").addEventListener("click", startGame);
   $("btn-menu").addEventListener("click", goMenu);
@@ -2340,10 +2647,15 @@
     return { id: id, list: list, start: start };
   }
 
-  function setYtStatus(msg, kind) {
+  function setYtStatus(key, kind) {
+    ytStatusKey = key || ""; ytStatusKind = kind || "";
+    renderYtStatus();
+  }
+  function renderYtStatus() {
+    var msg = ytStatusKey ? t(ytStatusKey) : "";
     document.querySelectorAll(".yt-status").forEach(function (el) {
-      el.textContent = msg || "";
-      el.className = "yt-status" + (msg ? " on" : "") + (kind ? " " + kind : "");
+      el.textContent = msg;
+      el.className = "yt-status" + (msg ? " on" : "") + (ytStatusKind ? " " + ytStatusKind : "");
     });
   }
   function ytPlayingNow() { return ytLoaded && ytState === 1; }
@@ -2395,8 +2707,8 @@
         },
         onError: function () {
           ytState = -1;
-          $("yt-title").textContent = "再生できません";
-          setYtStatus("That video can't be embedded here (the uploader may block it). Try another link or upload.", "err");
+          $("yt-title").textContent = t("ytCantPlay");
+          setYtStatus("ytEmbedErr", "err");
         }
       }
     });
@@ -2429,9 +2741,7 @@
       'referrerpolicy="strict-origin-when-cross-origin"></iframe>';
     $("yt-dock").classList.add("on");
     clampYtDock();
-    setYtStatus(state === "paused"
-      ? "Loaded — it starts when you resume. Drag the player's bar to move it."
-      : "Loaded — tap play on the video if it doesn't start. It restarts from the top when you enter.", "ok");
+    setYtStatus(state === "paused" ? "ytLoadedPaused" : "ytLoaded", "ok");
     updateSceneSummary();
     loadYtApi();
     if (ytApiReady) wrapYtFrame();
@@ -2439,7 +2749,7 @@
   function loadYtFromInput(input) {
     var parsed = parseYouTube(input.value);
     if (!parsed) {
-      setYtStatus("That doesn't look like a YouTube link. Paste a watch, youtu.be, Shorts, live or Music link.", "err");
+      setYtStatus("ytBadLink", "err");
       return;
     }
     document.querySelectorAll(".yt-input").forEach(function (el) { el.value = input.value.trim(); });
@@ -2504,7 +2814,13 @@
 
   /* ---------------- edit scene menu ---------------- */
   function updateSceneSummary() {
-    var text = (isWanted() ? "★警備モード" : "のんびり") + " · アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 会場" + mapLabel() + " · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    var text = [t(isWanted() ? "summaryWanted" : "summarySandbox"),
+      t("summaryIdols", { n: sceneCfg.count }),
+      t("summaryCrowd", { n: crowd ? crowd.length : 0 }),
+      t("summaryVenue", { label: mapLabel() }),
+      t("summaryKujaku", { tier: kujakuTier(sceneCfg.kujaku) }),
+      t("summaryBpm", { n: sceneCfg.bpm }),
+      t(ytLoaded ? "summarySong" : "summaryNoSong")].join(" · ");
     document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
   }
   function updateModeUI() {
@@ -2513,13 +2829,8 @@
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    if (isWanted()) {
-      $("start-sub").textContent = "Wanted mode: the light earns score, every star pays more — and one touch from security slams you. Game over.";
-      $("rule-mode").innerHTML = "Heat rises fast while lit, slowly while you carry the assembled fan dark — only <b>分解する</b> cools you off (stars flash while you do). One guard, a second at ★3, faster per star and the longer the light stays out — at ★5 exactly as fast as you. <b>One touch = slammed</b>, final score shown.";
-    } else {
-      $("start-sub").textContent = "No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.";
-      $("rule-mode").textContent = "Wander the floor, jump on the beat, let security notice you. That's the whole simulator. (Want stakes? Edit scene → ★ 警備 Wanted.)";
-    }
+    $("start-sub").textContent = t(isWanted() ? "startSubWanted" : "startSubSandbox");
+    $("rule-mode").innerHTML = t(isWanted() ? "ruleModeWantedHtml" : "ruleModeSandboxHtml");
   }
   $("mode-row").addEventListener("click", function (e) {
     var b = e.target.closest(".mode-btn"); if (!b) return;
@@ -2570,7 +2881,7 @@
       b.style.background = sceneCfg.colors[i];
       b.style.color = slotTextColor(sceneCfg.colors[i]);
       b.textContent = i + 1;
-      b.setAttribute("aria-label", "Idol " + (i + 1) + " color " + sceneCfg.colors[i]);
+      b.setAttribute("aria-label", t("idolSlotAria", { n: i + 1, color: sceneCfg.colors[i] }));
       slots.appendChild(b);
     }
     document.querySelectorAll("#palette .swatch").forEach(function (sw) {
@@ -2581,6 +2892,7 @@
     syncCrowdUI();
     syncMapUI();
     syncKujakuUI();
+    syncBpmUI();
     updateSceneSummary();
   }
   function openEditor(returnId) {
@@ -2625,7 +2937,7 @@
   });
   function syncCrowdUI() {
     $("crowd-slider").value = sceneCfg.crowd;
-    $("crowd-count").textContent = "約" + (crowd ? crowd.length : 0) + "人";
+    $("crowd-count").textContent = t("crowdCount", { n: crowd ? crowd.length : 0 });
   }
   $("crowd-slider").addEventListener("input", function () {
     sceneCfg.crowd = clamp(+this.value, 0, 100);
@@ -2634,7 +2946,7 @@
     updateSceneSummary();
   });
   function mapLabel() {
-    return { small: "狭い", medium: "標準", large: "ドーム級" }[sceneCfg.map] || "標準";
+    return STR[lang].mapLabels[sceneCfg.map] || STR[lang].mapLabels.medium;
   }
   function syncMapUI() {
     document.querySelectorAll("#map-row .preset-btn").forEach(function (b) {
@@ -2654,16 +2966,33 @@
     beep(660, 0.07, "triangle", 0.04);
   });
   function kujakuTier(v) {
-    return v < 16 ? "ペンライト級" :
-      v < 36 ? "ちょい明るい" :
-      v < 56 ? "光害" :
-      v < 76 ? "まぶしい" :
-      v < 91 ? "目が…" : "失明級";
+    var tiers = STR[lang].kujakuTiers;
+    return v < 16 ? tiers[0] : v < 36 ? tiers[1] : v < 56 ? tiers[2] :
+      v < 76 ? tiers[3] : v < 91 ? tiers[4] : tiers[5];
   }
   function syncKujakuUI() {
     $("kujaku-slider").value = sceneCfg.kujaku;
     $("kujaku-count").textContent = kujakuTier(sceneCfg.kujaku);
   }
+  function syncBpmUI() {
+    var input = $("bpm-input");
+    if (document.activeElement !== input) input.value = sceneCfg.bpm;
+  }
+  function setBpm(v, normalize) {
+    v = Math.round(+v);
+    if (!isFinite(v)) { if (normalize) syncBpmUI(); return; }
+    if (normalize) v = clamp(v, 40, 300);
+    else if (v < 40 || v > 300) return; // mid-typing: wait for a sane value
+    sceneCfg.bpm = v;
+    bpm = v; // twist, flash, crowd and kick all read this every frame
+    if (normalize) $("bpm-input").value = v;
+    updateHUD();
+    updateSceneSummary();
+  }
+  $("bpm-input").addEventListener("input", function () { setBpm(this.value, false); });
+  $("bpm-input").addEventListener("change", function () { setBpm(this.value, true); });
+  $("bpm-down").addEventListener("click", function () { setBpm(sceneCfg.bpm - 1, true); });
+  $("bpm-up").addEventListener("click", function () { setBpm(sceneCfg.bpm + 1, true); });
   $("kujaku-slider").addEventListener("input", function () {
     sceneCfg.kujaku = clamp(+this.value, 0, 100);
     // live behind the sheet: if the fan is up, syncEntities re-reads
@@ -2678,17 +3007,15 @@
   }
   var hudT = 0;
   function updateHUD() {
-    $("v-song").textContent = song + "曲目";
-    $("v-bpm").textContent = bpm;
+    $("v-bpm").textContent = sceneCfg.bpm;
     var gb = $("btn-gadget");
     gb.classList.toggle("on", !!(player && player.gadgetOn));
     gb.classList.toggle("locked", !(player && player.assembled));
-    $("gadget-state").textContent =
-      player && player.gadgetOn ? "点灯中 ON" :
-      player && player.disassembling ? "分解中…" :
-      player && player.assembled ? "手持ち OFF" :
-      player && player.assembling ? "組み立て中…" : "未組立";
-    $("camera-state").textContent = camMode === "fp" ? "一人称 FP" : "会場 CAM";
+    $("gadget-state").textContent = t(
+      player && player.gadgetOn ? "gadgetOn" :
+      player && player.disassembling ? "gadgetDisassembling" :
+      player && player.assembled ? "gadgetInHand" :
+      player && player.assembling ? "gadgetAssembling" : "gadgetNotBuilt");
     updateAssembleUI();
     updateWantedHUD();
   }
@@ -2705,8 +3032,8 @@
     }
     $("wanted-score-v").textContent = Math.floor(wanted.score).toLocaleString("en-US");
     $("wanted-rate").textContent = wanted.rate > 0 ? "+" + wanted.rate + "/s" :
-      wanted.heating ? "▲ 熱上昇" :
-      wanted.hiding && wanted.heat > 0 ? "▼ 冷却中" : "";
+      wanted.heating ? t("heating") :
+      wanted.hiding && wanted.heat > 0 ? t("cooling") : "";
     $("wanted-heat-fill").style.width = (clamp(wanted.heat / HEAT_MAX, 0, 1) * 100).toFixed(1) + "%";
   }
   function updateAssembleUI() {
@@ -2717,28 +3044,28 @@
       ab.classList.remove("assembling", "disassemble");
       ab.classList.add("disassembling");
       $("assemble-fill").style.width = (dpct * 100).toFixed(1) + "%";
-      $("assemble-main").textContent = "分解中… " + Math.floor(dpct * 100) + "%";
-      $("assemble-sub").textContent = "DISASSEMBLING · 残り " +
-        Math.max(0, DISASSEMBLE_SECONDS - player.disassembleT).toFixed(1) + "s";
+      $("assemble-main").textContent = t("asmDisassemblingMain", { p: Math.floor(dpct * 100) });
+      $("assemble-sub").textContent = t("asmLeft", {
+        s: Math.max(0, DISASSEMBLE_SECONDS - player.disassembleT).toFixed(1) });
     } else if (player && player.assembled) {
       ab.classList.remove("assembling", "disassembling");
       ab.classList.add("disassemble");
       $("assemble-fill").style.width = "0%";
-      $("assemble-main").textContent = "分解する";
-      $("assemble-sub").textContent = isWanted() ? "DISASSEMBLE · HIDE, LOSE HEAT" : "DISASSEMBLE · PUT IT AWAY";
+      $("assemble-main").textContent = t("asmDisassembleMain");
+      $("assemble-sub").textContent = t(isWanted() ? "asmDisassembleSubWanted" : "asmDisassembleSub");
     } else if (player && player.assembling) {
       var pct = clamp(player.assembleT / ASSEMBLE_SECONDS, 0, 1);
       ab.classList.remove("disassemble", "disassembling");
       ab.classList.add("assembling");
       $("assemble-fill").style.width = (pct * 100).toFixed(1) + "%";
-      $("assemble-main").textContent = "組み立て中… " + Math.floor(pct * 100) + "%";
-      $("assemble-sub").textContent = "ASSEMBLING · 残り " +
-        Math.max(0, ASSEMBLE_SECONDS - player.assembleT).toFixed(1) + "s";
+      $("assemble-main").textContent = t("asmAssemblingMain", { p: Math.floor(pct * 100) });
+      $("assemble-sub").textContent = t("asmLeft", {
+        s: Math.max(0, ASSEMBLE_SECONDS - player.assembleT).toFixed(1) });
     } else {
       ab.classList.remove("assembling", "disassemble", "disassembling");
       $("assemble-fill").style.width = "0%";
-      $("assemble-main").textContent = "組み立てる";
-      $("assemble-sub").textContent = "ASSEMBLE THE LIGHT · 10s";
+      $("assemble-main").textContent = t("asmAssembleMain");
+      $("assemble-sub").textContent = t("asmAssembleSub");
     }
   }
 
@@ -2748,7 +3075,6 @@
     for (var i = 0; i < STAR_HEAT.length; i++) if (heat >= STAR_HEAT[i]) s = i + 1;
     return s;
   }
-  var STAR_LINES = ["", "★1 警備が気づいた — 一発退場", "★2 追ってくる！", "★3 警備増員！2人目", "★4 本気だ、隠れろ", "★5 最高警戒！捕まるな"];
   function syncStars() {
     var next = starsForHeat(wanted.heat);
     if (next === wanted.stars) return;
@@ -2756,7 +3082,7 @@
     wanted.stars = next;
     wanted.peakStars = Math.max(wanted.peakStars, next);
     if (rose) {
-      floater(player.x, player.z, STAR_LINES[next], next >= 5 ? "#ff3b47" : "#ffd23f", next >= 4 ? 22 : 19, 3.6);
+      floater(player.x, player.z, STR[lang].starLines[next], next >= 5 ? "#ff3b47" : "#ffd23f", next >= 4 ? 22 : 19, 3.6);
       beep(1180, 0.09, "square", 0.045);
       setTimeout(function () { beep(880, 0.13, "square", 0.045); }, 100);
       buzz(next >= 5 ? [30, 50, 30, 50, 30] : 25);
@@ -2764,14 +3090,14 @@
       // however hot it gets
       if (next >= 3 && guards.length < 2) {
         addGuard();
-        floater(0, -2 * mapScale(), "警備増員！2人目", "#ff8a92", 16, 3.4);
+        floater(0, -2 * mapScale(), t("fReinforcement"), "#ff8a92", 16, 3.4);
       }
     } else if (next === 0) {
-      floater(player.x, player.z, "逃げ切った！", "#2ee6e6", 20, 3.4);
+      floater(player.x, player.z, t("fEscaped"), "#2ee6e6", 20, 3.4);
       beep(784, 0.14, "triangle", 0.06);
       setTimeout(function () { beep(1047, 0.2, "triangle", 0.06); }, 120);
     } else {
-      floater(player.x, player.z, "★" + next + " まで冷えた", "#2ee6e6", 16, 3.4);
+      floater(player.x, player.z, t("fCooledTo", { n: next }), "#2ee6e6", 16, 3.4);
     }
     updateHUD();
   }
@@ -2848,11 +3174,9 @@
     // side view so the whole arc reads, even from first person
     player.face = player.rot = Math.atan2(-dx, -dz);
     g.face = g.rot = Math.atan2(-dx, -dz);
-    g.mode = "slam"; g.line = "御用！"; g.lineT = 1.6;
-    camMode = "venue";
+    g.mode = "slam"; g.line = t("fGotcha"); g.lineT = 1.6;
     lookYaw = Math.atan2(-dz, dx);
-    lookPitch = 0;
-    floater(player.x, player.z, "御用！", "#ff3b47", 30, 3.6);
+    floater(player.x, player.z, t("fGotcha"), "#ff3b47", 30, 3.6);
     beep(1180, 0.1, "square", 0.06);
     setTimeout(function () { beep(880, 0.16, "square", 0.06); }, 110);
     buzz([30, 40, 30]);
@@ -2898,7 +3222,7 @@
       buzz([90, 40, 140]);
       beep(90, 0.4, "sine", 0.2, 32);
       setTimeout(function () { beep(65, 0.35, "square", 0.08, 30); }, 40);
-      floater(player.x, player.z, "ドーン！退場！", "#ff3b47", 32, 2.6);
+      floater(player.x, player.z, t("fSlam"), "#ff3b47", 32, 2.6);
       burst(player.x + slam.dx * 1.2, player.z + slam.dz * 1.2, "#c9bcd9", 30, 4.2, 0.5);
       burst(player.x, player.z, sceneCfg.colors[selectedIdol], 18, 3.2, 1.2);
     }
@@ -2909,6 +3233,13 @@
     flashRed = Math.max(0, flashRed - dt * 2.4);
     if (t >= 2.2) gameOver();
   }
+  function renderOverText() {
+    if (!lastOver) return;
+    $("over-sub").textContent = t("overSub", { n: lastOver.stars });
+    $("best-line").textContent = lastOver.isBest && lastOver.score > 0
+      ? t("bestNew")
+      : t("bestLine", { n: lastOver.best.toLocaleString("en-US") });
+  }
   function gameOver() {
     state = "over";
     document.body.classList.remove("playing");
@@ -2916,14 +3247,12 @@
     var score = Math.floor(wanted.score);
     var isBest = score > bestScore;
     if (isBest) bestScore = score;
-    $("over-sub").innerHTML = "★" + wanted.stars + "で捕まった。一発退場、警備に叩きつけられて光害はここまで。<br>Caught at ★" + wanted.stars + " — one touch and security slammed you.";
+    lastOver = { stars: wanted.stars, score: score, isBest: isBest, best: bestScore };
+    renderOverText();
     $("final-score").textContent = score.toLocaleString("en-US");
     $("final-stars").textContent = "★" + wanted.peakStars;
     $("final-lit").textContent = fmtTime(wanted.litTime);
     $("final-time").textContent = fmtTime(elapsed);
-    $("best-line").textContent = isBest && score > 0
-      ? "自己ベスト更新！ New session best."
-      : "このセッションのベスト: " + bestScore.toLocaleString("en-US");
     $("over-screen").classList.remove("hidden");
     updateWantedHUD();
   }
@@ -2931,14 +3260,9 @@
   /* ---------------- update ---------------- */
   function update(dt) {
     elapsed += dt;
-    // the live rolls on: tempo creeps up song by song
-    var newSong = 1 + Math.floor(elapsed / 30);
-    if (newSong !== song) {
-      song = newSong; bpm = Math.min(172, 128 + (song - 1) * 7);
-      floater(0, -4, song + "曲目！ BPM " + bpm, "#35d3ff", 24, 3.6);
-      beep(784, 0.16, "triangle", 0.06);
-      updateHUD();
-    }
+    // tempo is the user's BPM from Edit scene — it never creeps,
+    // and it owes nothing to whatever YouTube song is loaded
+    bpm = sceneCfg.bpm;
     beatT += dt;
     var beatLen = 60 / bpm;
     // the synth kick steps aside while your song is actually playing
@@ -2950,7 +3274,7 @@
     guardT -= dt;
     if (!isWanted() && guardT <= 0 && guards.length < 2) {
       guardT = 45; addGuard();
-      floater(0, -2 * mapScale(), "警備が増えた", "#9aa1b5", 15, 3.4);
+      floater(0, -2 * mapScale(), t("fGuardAdded"), "#9aa1b5", 15, 3.4);
     }
 
     // spotlight pools drift over the floor (pure venue lighting)
@@ -2998,9 +3322,7 @@
     player.vz += (tz - player.vz) * ease;
     player.x = clamp(player.x + player.vx * dt, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
     player.z = clamp(player.z + player.vz * dt, ARENA.zMin + 0.55, ARENA.zMax - 0.55);
-    if (camMode === "fp") {
-      player.face = lookYaw;
-    } else if (Math.hypot(player.vx, player.vz) > 0.8) {
+    if (Math.hypot(player.vx, player.vz) > 0.8) {
       player.face = Math.atan2(-player.vx, -player.vz);
     }
     player.rot = angLerp(player.rot, player.face, 1 - Math.pow(0.000001, dt));
@@ -3041,7 +3363,7 @@
           (player.assembling || player.disassembling) ? 5.5 : 3.4;
         if (dPlayer < seeDist) {
           if (g.mode !== "chase" && g.lineCd <= 0) {
-            g.line = GUARD_LINES[(Math.random() * GUARD_LINES.length) | 0];
+            g.line = STR[lang].guardLines[(Math.random() * STR[lang].guardLines.length) | 0];
             g.lineT = 1.7; g.lineCd = 7;
             beep(1180, 0.07, "square", 0.018);
           }
@@ -3068,7 +3390,7 @@
         if (noticing && g.mode !== "watch") {
           g.mode = "watch";
           if (g.lineCd <= 0) {
-            g.line = GUARD_LINES[(Math.random() * GUARD_LINES.length) | 0];
+            g.line = STR[lang].guardLines[(Math.random() * STR[lang].guardLines.length) | 0];
             g.lineT = 1.7; g.lineCd = 7;
             beep(1180, 0.07, "square", 0.018);
           }
@@ -3215,7 +3537,6 @@
       pm.group.position.set(p.x, bobP + p.jumpY + (p.slamY || 0), p.z);
       pm.group.rotation.y = p.rot;
       pm.group.rotation.x = p.slamRotX || 0;
-      pm.body.headG.visible = !(camMode === "fp" && state === "playing");
       var waveP = Math.sin(now * (bpm / 60) * Math.PI);
       var gt = p.gadgetT;
       var gEase = gt * gt * (3 - 2 * gt);
@@ -3291,12 +3612,12 @@
          失明級 means it. Everything is gated by gEase, so a lowered
          or unassembled rig stays dark at any setting. */
       var kt = clamp(sceneCfg.kujaku, 0, 100) / 100;
-      var kFlash = 0.5 + 0.5 * Math.sin(now * 11);
+      var kFlash = 0.5 + 0.5 * Math.sin(now * (bpm / 60) * Math.PI * 2);
       var tubeBoost = 0.72 + 16 * Math.pow(kt, 3.6);
       var penGlowBoost = 0.45 + 2.2 * Math.pow(kt, 2.5);
       var penGlowScale = 0.3 + 1.35 * Math.pow(kt, 2.6);
       pm.feathers.forEach(function (f) {
-        var pulse = 0.5 + 0.5 * Math.sin(now * 11 + f.phase * 1.9);
+        var pulse = 0.5 + 0.5 * Math.sin(now * (bpm / 60) * Math.PI * 2 + f.phase * 1.9);
         // held in hand before turning on: dark tubes, no glow at all
         f.pen.userData.tubeMat.emissiveIntensity = gEase * (0.9 + pulse * 1.4) * tubeBoost;
         tmpColor.set(f.pen.userData.colorHex)
@@ -3336,7 +3657,7 @@
       renderer.toneMappingExposure = 1.18 + blind * 1.5;
       var washFlicker = reducedMotion ? 0.88 : 0.75 + 0.25 * kFlash;
       $("kujaku-wash").style.opacity =
-        (blind * (camMode === "fp" && state === "playing" ? 0.72 : 0.5) * washFlicker).toFixed(3);
+        (blind * 0.5 * washFlicker).toFixed(3);
     }
     // guards
     if (guards) guards.forEach(function (g) {
@@ -3431,19 +3752,7 @@
   function updateCamera(dt, now) {
     var portrait = aspect < 0.85;
     var snap = false;
-    if ((state === "playing" || state === "paused") && camMode === "fp") {
-      // first person: eyes at head height, drag to look; the raised
-      // fan twists at the top edge of your vision when switched on
-      var bobY = beatBounce(now) * 0.05;
-      camTargetPos.set(player.x, 1.84 + player.jumpY + bobY, player.z);
-      var cp = Math.cos(lookPitch);
-      camTargetLook.set(
-        player.x - Math.sin(lookYaw) * cp * 10,
-        1.84 + player.jumpY + Math.sin(lookPitch) * 10,
-        player.z - Math.cos(lookYaw) * cp * 10
-      );
-      snap = true;
-    } else if (state === "slammed" || state === "over") {
+    if (state === "slammed" || state === "over") {
       // slam camera: closer side view of the guard and the body
       var sDist = portrait ? 12.5 : 11;
       camTargetPos.set(
@@ -3453,7 +3762,7 @@
       );
       camTargetLook.set(player.x, 1.2, player.z);
     } else if (state === "playing" || state === "paused") {
-      // venue camera: high behind-the-crowd view, drag orbits it
+      // venue camera: fixed high behind-the-crowd view, follows the player
       var dist = portrait ? 15.5 : 14;
       var height = portrait ? 10.5 : 9.5;
       camTargetPos.set(
@@ -3487,7 +3796,7 @@
       camera.position.y += rnd(-shake, shake) * 0.6;
     }
     camera.lookAt(camLook);
-    var wantFov = baseFov + (camMode === "fp" && state === "playing" ? 8 : 0);
+    var wantFov = baseFov;
     if (Math.abs(camera.fov - wantFov) > 0.02) {
       camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 9);
       camera.updateProjectionMatrix();
@@ -3518,7 +3827,7 @@
   window.addEventListener("error", function (e) {
     if (!firstFrame) return;
     var ge = $("gl-error");
-    ge.textContent = "表示エラー: " + (e.message || "unknown");
+    ge.textContent = t("displayError") + (e.message || "unknown");
     ge.classList.remove("hidden");
   });
   function frame(t) {
@@ -3585,7 +3894,7 @@
       if (window.console) console.error(err);
       if (firstFrame) {
         var ge = $("gl-error");
-        ge.textContent = "表示エラー: " + err.message;
+        ge.textContent = t("displayError") + err.message;
         ge.classList.remove("hidden");
         firstFrame = false;
       }
@@ -3604,6 +3913,8 @@
     reset();
     state = "menu";
     applyScene();
+    langReady = true;
+    applyLang(lang);
     requestAnimationFrame(frame);
   });
 })();
