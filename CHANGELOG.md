@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-11 — Hand-held peacock, assemble step, plain-text preview
+
+- The peacock light is hand-held now, as it should be: 17 modified
+  penlights taped around one grip in a fixed splay. No back rig,
+  no fanning open.
+- New 組み立てる (Assemble the light) button with a 10-second load bar.
+  Once assembled, the bundle sits dark in your hand.
+- Pressing 光害 raises it overhead, flashing and twisting back and
+  forth around the vertical axis on the beat. Press again to switch
+  off and lower it.
+- Link preview is plain text now; the generated preview image was ass
+  and has been removed.
+
 ## 2026-12-11 — Packed crowd, slim penlights, OG preview
 
 - Crowd density slider （観客密度） in Edit scene, from ガラガラ to
