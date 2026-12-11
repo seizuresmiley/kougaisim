@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Typographic OG card
+
+- Link preview restored with a plain typographic card: title on dark
+  background with a peacock emoji. og:image points at
+  hasunosoraschoolidol.club/kougaisim/og.png (uploaded separately).
+
 ## 2026-12-11 — Flat semicircular fan, wrist twist
 
 - The gadget matches the real thing now: a flat semicircular fan of
