@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-11 — Guard speed, flashlight fix, venue S/M/L
+
+- ★5 guards chase at exactly player speed (5.3).
+- Guard chase speed also ramps the longer the light stays out
+  (+0.04/s, max +0.9, capped at player speed, decays when lowered).
+- Flashlight cones point forward from the guard's torch hand, not
+  backward out of their ass.
+- Venue size is now three presets — Small （狭い 62%), Medium （標準
+  100%, default), Large （ドーム級 145%) — replacing the slider.
+
 ## 2026-12-11 — Wanted tuning + map size
 
 - Guards: one to start, second joins at ★3, two is the hard cap
