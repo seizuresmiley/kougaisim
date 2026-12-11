@@ -446,10 +446,17 @@
   #kujaku-slider::-webkit-slider-thumb { background: #ffd23f; box-shadow: 0 4px 14px rgba(255,210,63,.5); }
   #kujaku-slider::-moz-range-thumb { background: #ffd23f; box-shadow: 0 4px 14px rgba(255,210,63,.5); }
   #kujaku-slider::-moz-range-progress { background: #ffd23f; }
-  /* map size slider runs cyan */
-  #map-slider::-webkit-slider-thumb { background: #35d3ff; box-shadow: 0 4px 14px rgba(53,211,255,.5); }
-  #map-slider::-moz-range-thumb { background: #35d3ff; box-shadow: 0 4px 14px rgba(53,211,255,.5); }
-  #map-slider::-moz-range-progress { background: #35d3ff; }
+  /* venue size: three presets, cyan when selected */
+  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .preset-btn {
+    border-radius: 12px; cursor: pointer; text-align: center; padding: 10px 6px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+    color: #e8dff2; font-family: inherit; min-height: 58px;
+  }
+  .preset-btn b { display: block; font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px; line-height: 1.25; }
+  .preset-btn span { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; line-height: 1.4; color: #a793bd; }
+  .preset-btn.on { border-color: #35d3ff; background: rgba(53,211,255,.13); }
+  .preset-btn.on span { color: #b8ecff; }
   .crowd-count {
     flex: none; min-width: 74px; text-align: right;
     font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
@@ -742,12 +749,12 @@
         <div class="crowd-ends"><span>ガラガラ sparse</span><span>ぎゅうぎゅう packed</span></div>
       </div>
       <div class="edit-sec">
-        <div class="edit-label">会場サイズ<span>Map size</span></div>
-        <div class="crowd-row">
-          <input type="range" class="edit-slider" id="map-slider" min="0" max="100" step="1" value="50" aria-label="Map size">
-          <div class="crowd-count" id="map-count">標準 · 100%</div>
+        <div class="edit-label">会場サイズ<span>Venue size</span></div>
+        <div class="preset-row" id="map-row">
+          <button class="preset-btn" type="button" data-map="small" aria-pressed="false"><b>Small</b><span>狭い · cramped</span></button>
+          <button class="preset-btn on" type="button" data-map="medium" aria-pressed="true"><b>Medium</b><span>標準 · standard</span></button>
+          <button class="preset-btn" type="button" data-map="large" aria-pressed="false"><b>Large</b><span>ドーム級 · dome</span></button>
         </div>
-        <div class="crowd-ends"><span>狭い cramped</span><span>ドーム級 dome</span></div>
       </div>
       <div class="edit-sec">
         <div class="edit-label">孔雀強度<span>Kujaku intensity</span></div>
@@ -808,7 +815,7 @@
   var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
   /* the scene being edited: idol count + member colors (all 8 slots are
      kept, so shrinking then regrowing the group restores their colors) */
-  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, map: 50, mode: "sandbox" }; // crowd/kujaku/map = 0..100; mode: sandbox | wanted
+  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, map: "medium", mode: "sandbox" }; // crowd/kujaku = 0..100; map: small | medium | large; mode: sandbox | wanted
   function isWanted() { return sceneCfg.mode === "wanted"; }
   var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
   function sceneColor(i) { return sceneCfg.colors[((i % sceneCfg.count) + sceneCfg.count) % sceneCfg.count]; }
@@ -824,12 +831,12 @@
   }
   // arena bounds in world units; width adapts so phones keep big characters
   var ARENA = { halfW: 15, zMin: -7.4, zMax: 14.6 };
-  /* map size: 50 = the standard live house, 0 a cramped box,
-     100 a dome. The whole venue (stage, walls, floor) scales
-     around the origin; people don't. */
+  /* venue size presets: Small a cramped box, Medium the standard
+     live house, Large a dome. The whole venue (stage, walls,
+     floor) scales around the origin; people don't. */
+  var MAP_SCALES = { small: 0.62, medium: 1, large: 1.45 };
   function mapScale() {
-    var v = clamp(sceneCfg.map, 0, 100);
-    return v <= 50 ? 0.62 + v / 50 * 0.38 : 1 + (v - 50) / 50 * 0.45;
+    return MAP_SCALES[sceneCfg.map] || 1;
   }
   function baseHalfW() { return aspect < 0.85 ? 9.4 : aspect < 1.25 ? 12 : 15; }
 
@@ -1688,15 +1695,15 @@
     var torch = mesh(cylGeo(0.045, 0.055, 0.24, 10), mat("#22242e", 0.4, 0.6), 0, -0.66, -0.06, body.armR);
     torch.rotation.x = Math.PI / 2.4;
     var coneGeo = new THREE.CylinderGeometry(0.06, 1.25, 4.6, 12, 1, true);
-    coneGeo.translate(0, -2.3, 0);
+    coneGeo.translate(0, -2.3, 0); // apex at origin, widening along -y
     var cone = new THREE.Mesh(coneGeo, glowMat("#fff4be", 0.09));
-    cone.position.set(0, 1.05, -0.25);
-    cone.rotation.x = -Math.PI / 2 + 0.16; // -y axis swings to -z, tilted down
+    cone.position.set(0.42, 1.07, -0.5); // at the torch in the right hand
+    cone.rotation.x = Math.PI / 2 - 0.16; // -y axis swings to -z (facing), tilted down
     cone.renderOrder = 8;
     g.add(cone);
     var pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 26), glowMat("#fff4be", 0.13));
     pool.rotation.x = -Math.PI / 2;
-    pool.position.set(0, 0.04, -4.5);
+    pool.position.set(0.42, 0.04, -4.85); // under the cone's far end
     pool.renderOrder = 3;
     g.add(pool);
     var chaseRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.76, 36), glowMat("#ffd23f", 0.8));
@@ -1825,21 +1832,28 @@
      already suspicious. Only taking it apart cools you off, and
      cooling slows the more stars you carry, so a hot run is hard
      to shake. One guard, a second from ★3 — never a swarm. They
-     are way slow at low heat and quicker per star, but their top
-     speed stays under your run speed: you can always outrun them,
-     you just can't outrun the heat. One touch at any star level
-     and they slam you: game over. */
+     are way slow at low heat and quicker per star, until at ★5
+     they run exactly as fast as you: no outrunning them in a
+     straight line, only out-turning them or shaking the heat.
+     On top of the stars, the longer the light stays out in one
+     stretch the faster they chase (a ramp that decays once you
+     lower it, so flickering doesn't reset them), capped at your
+     speed — max heat is where they match you outright.
+     One touch at any star level and they slam you: game over. */
   var STAR_HEAT = [18, 65, 140, 240, 360]; // heat needed for ★1..★5
   var HEAT_MAX = 360;
   var PLAYER_SPEED = 5.3;
-  var GUARD_CHASE_SPEED = [0, 1.9, 2.7, 3.5, 4.2, 4.85]; // by stars; ★5 < PLAYER_SPEED
+  var GUARD_CHASE_SPEED = [0, 1.9, 2.7, 3.5, 4.2, PLAYER_SPEED]; // by stars; ★5 = as fast as you
   var GUARD_SEARCH_SPEED = [0, 1.5, 2.0, 2.5, 3.0, 3.5];
+  var GUARD_LIT_RAMP = 0.04; // +speed per second the light stays out
+  var GUARD_LIT_RAMP_MAX = 0.9; // ramp ceiling, before the PLAYER_SPEED cap
+  var GUARD_LIT_DECAY = 3; // streak-seconds shed per second once dark
   var HEAT_LIT_BASE = 8, HEAT_LIT_BRIGHT = 8; // + kujaku fraction * bright, per second
   var HEAT_ASSEMBLED_DARK = 3; // per second, fan assembled but dark
   var wanted = null, slam = null, bestScore = 0;
   function resetWanted() {
     wanted = {
-      heat: 0, stars: 0, peakStars: 0, score: 0, rate: 0, litTime: 0,
+      heat: 0, stars: 0, peakStars: 0, score: 0, rate: 0, litTime: 0, litStreak: 0,
       seen: false, hiding: false, heating: false, lastX: 0, lastZ: 6.5 * mapScale()
     };
   }
@@ -2490,7 +2504,7 @@
 
   /* ---------------- edit scene menu ---------------- */
   function updateSceneSummary() {
-    var text = (isWanted() ? "★警備モード" : "のんびり") + " · アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 会場" + mapTier(sceneCfg.map) + " · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    var text = (isWanted() ? "★警備モード" : "のんびり") + " · アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 会場" + mapLabel() + " · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
     document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
   }
   function updateModeUI() {
@@ -2501,7 +2515,7 @@
     });
     if (isWanted()) {
       $("start-sub").textContent = "Wanted mode: the light earns score, every star pays more — and one touch from security slams you. Game over.";
-      $("rule-mode").innerHTML = "Heat rises fast while lit, slowly while you carry the assembled fan dark — only <b>分解する</b> cools you off (stars flash while you do). One guard, a second at ★3, faster per star but never faster than you. <b>One touch = slammed</b>, final score shown.";
+      $("rule-mode").innerHTML = "Heat rises fast while lit, slowly while you carry the assembled fan dark — only <b>分解する</b> cools you off (stars flash while you do). One guard, a second at ★3, faster per star and the longer the light stays out — at ★5 exactly as fast as you. <b>One touch = slammed</b>, final score shown.";
     } else {
       $("start-sub").textContent = "No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.";
       $("rule-mode").textContent = "Wander the floor, jump on the beat, let security notice you. That's the whole simulator. (Want stakes? Edit scene → ★ 警備 Wanted.)";
@@ -2619,22 +2633,25 @@
     syncCrowdUI();
     updateSceneSummary();
   });
-  function mapTier(v) {
-    return v < 18 ? "狭い" :
-      v < 38 ? "小さめ" :
-      v < 63 ? "標準" :
-      v < 85 ? "広い" : "ドーム級";
+  function mapLabel() {
+    return { small: "狭い", medium: "標準", large: "ドーム級" }[sceneCfg.map] || "標準";
   }
   function syncMapUI() {
-    $("map-slider").value = sceneCfg.map;
-    $("map-count").textContent = mapTier(sceneCfg.map) + " · " + Math.round(mapScale() * 100) + "%";
+    document.querySelectorAll("#map-row .preset-btn").forEach(function (b) {
+      var on = b.dataset.map === sceneCfg.map;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
   }
-  $("map-slider").addEventListener("input", function () {
-    sceneCfg.map = clamp(+this.value, 0, 100);
+  $("map-row").addEventListener("click", function (e) {
+    var b = e.target.closest(".preset-btn"); if (!b) return;
+    if (sceneCfg.map === b.dataset.map) return;
+    sceneCfg.map = b.dataset.map;
     applyMapSize(); // live: walls, floor and crowd resize behind the sheet
     syncMapUI();
     syncCrowdUI();
     updateSceneSummary();
+    beep(660, 0.07, "triangle", 0.04);
   });
   function kujakuTier(v) {
     return v < 16 ? "ペンライト級" :
@@ -2759,8 +2776,12 @@
     updateHUD();
   }
   function updateWanted(dt) {
-    if (!isWanted()) { wanted.rate = 0; wanted.hiding = false; wanted.heating = false; return; }
+    if (!isWanted()) { wanted.rate = 0; wanted.hiding = false; wanted.heating = false; wanted.litStreak = 0; return; }
     var lit = player.gadgetOn && player.gadgetT > 0.45;
+    // continuous light-out stretch: guards chase faster the longer
+    // it runs; lowering the light sheds it 3x as fast as it builds
+    if (lit) wanted.litStreak += dt;
+    else wanted.litStreak = Math.max(0, wanted.litStreak - dt * GUARD_LIT_DECAY);
     // can security see you right now? A lit fan is visible venue-wide;
     // a dark fan in hand only up close; disassembled, only face to face.
     var seeDist = lit ? 999 : player.assembled ? 7 :
@@ -3000,9 +3021,11 @@
     /* security. Sandbox / ★0: patrol, drift over to stare at the
        gadget. Wanted with stars: chase while the light is out or
        you're in sight, search your last known spot once you hide.
-       Way slow at ★1, quicker per star, never faster than your
-       run (GUARD_CHASE_SPEED tops out under PLAYER_SPEED) — and
-       sluggish to change direction at low heat, sharper at high. */
+       Way slow at ★1, quicker per star, and at ★5 exactly as
+       fast as your run (GUARD_CHASE_SPEED tops out at PLAYER_SPEED).
+       A long light-out stretch ramps them faster still, capped at
+       your speed — and sluggish to change direction at low heat,
+       sharper at high. */
     var litNow = player.gadgetOn && player.gadgetT > 0.45;
     guards.forEach(function (g) {
       g.lineT = Math.max(0, g.lineT - dt);
@@ -3024,7 +3047,9 @@
           }
           g.mode = "chase";
           gx = player.x; gz = player.z;
-          gSpeed = GUARD_CHASE_SPEED[wanted.stars] * (litNow ? 1 : 0.92);
+          // star base + light-out ramp, never past your own speed
+          var ramp = Math.min(GUARD_LIT_RAMP_MAX, wanted.litStreak * GUARD_LIT_RAMP);
+          gSpeed = Math.min(PLAYER_SPEED, GUARD_CHASE_SPEED[wanted.stars] + ramp) * (litNow ? 1 : 0.92);
           gTau = 0.5 - wanted.stars * 0.055; // ★1 lumbering, ★5 sharp
           g.face = Math.atan2(-(player.x - g.x), -(player.z - g.z));
         } else {
@@ -3481,7 +3506,7 @@
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
     // arena width follows aspect (phones keep big characters) and
-    // the map-size slider; applyMapSize also repacks the crowd and
+    // the venue-size preset; applyMapSize also repacks the crowd and
     // keeps everything on the floor after a rotation / chrome resize
     applyMapSize();
     if (!crowd) buildCrowd();
