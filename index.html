@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>Light Pollution Simulator</title>
+<title>光害シミュレーター — Light Pollution Simulator</title>
+<meta name="description" content="No score, no ejection. Wander a packed idol live house, assemble a hand-held bundle of modified penlights, raise it overhead and twist. 非公式ファンメイドシミュレーター。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="光害シミュレーター — Light Pollution Simulator" />
+<meta property="og:description" content="No score, no ejection. Wander a packed idol live house, assemble a hand-held bundle of modified penlights, raise it overhead and twist. 非公式ファンメイドシミュレーター。" />
+<meta property="og:url" content="https://hasunosoraschoolidol.club/kougaisim/" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="光害シミュレーター — Light Pollution Simulator" />
+<meta name="twitter:description" content="No score, no ejection. Wander a packed idol live house, assemble a hand-held bundle of modified penlights, raise it overhead and twist." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
@@ -357,6 +365,32 @@
     color: #e8dff2; font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
   }
   .count-btn.on { background: #ff3d7f; border-color: #ff3d7f; color: #fff; }
+  .crowd-row { display: flex; align-items: center; gap: 12px; }
+  #crowd-slider {
+    flex: 1; min-width: 0; height: 44px; margin: 0; cursor: pointer;
+    -webkit-appearance: none; appearance: none; background: transparent; touch-action: pan-y;
+  }
+  #crowd-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  #crowd-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -10px;
+    border-radius: 50%; background: #ff3d7f; border: 3px solid #fff;
+    box-shadow: 0 4px 14px rgba(255,61,127,.45);
+  }
+  #crowd-slider::-moz-range-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.16); }
+  #crowd-slider::-moz-range-progress { height: 8px; border-radius: 999px; background: #ff3d7f; }
+  #crowd-slider::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%; background: #ff3d7f; border: 3px solid #fff;
+    box-shadow: 0 4px 14px rgba(255,61,127,.45);
+  }
+  .crowd-count {
+    flex: none; min-width: 74px; text-align: right;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .crowd-ends {
+    display: flex; justify-content: space-between; margin-top: 1px;
+    font-size: 11px; font-weight: 700; color: #a793bd;
+  }
   .idol-slots { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 12px; }
   .idol-slot {
     width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: none;
@@ -444,6 +478,35 @@
   #btn-gadget { width: 94px; height: 94px; border-color: #ffd23f; font-size: 19px; }
   #btn-gadget.on { background: #ff3d7f; border-color: #ffd23f; color: #fff; box-shadow: 0 0 26px rgba(255,61,127,.75); }
   #btn-gadget.on small { color: #ffe9b0; }
+  #btn-gadget.locked { opacity: .52; filter: saturate(.45); }
+  /* assemble-the-light: a pill whose fill is the 10-second load bar */
+  .assemble-btn {
+    position: relative; overflow: hidden; cursor: pointer; touch-action: none;
+    width: 182px; min-height: 56px; border-radius: 999px; padding: 7px 16px;
+    border: 2px solid #ffd23f; background: rgba(26,14,34,.72); color: #f2f3f7;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .assemble-btn:active { transform: scale(.97); }
+  .assemble-btn.assembling { cursor: default; border-color: rgba(255,255,255,.4); }
+  .assemble-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: rgba(255,61,127,.55);
+  }
+  .assemble-text { position: relative; z-index: 1; display: block; line-height: 1.2; text-align: center; }
+  .assemble-text small {
+    display: block; font-size: 9px; color: #ffe9b0; font-weight: 700;
+    letter-spacing: .08em; font-variant-numeric: tabular-nums;
+  }
+  .assemble-btn.nudge { animation: assemble-nudge .38s ease; }
+  @keyframes assemble-nudge {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    60% { transform: translateX(5px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .assemble-btn.nudge { animation: none; }
+  }
   #btn-jump { width: 70px; height: 70px; border-color: #2ee6e6; font-size: 12.5px; margin-right: 30px; }
   #btn-camera { width: 64px; height: 64px; font-size: 14px; margin-right: 48px; }
   #look-hint {
@@ -483,10 +546,11 @@
     </div>
   </div>
 
-  <div id="hint"><b>WASD</b> move · <b>drag</b> look · <b>F</b> 光害 gadget · <b>Space</b> jump · <b>C</b> camera</div>
+  <div id="hint"><b>WASD</b> move · <b>drag</b> look · <b>E</b> assemble · <b>F</b> 光害 on/off · <b>Space</b> jump · <b>C</b> camera</div>
 
   <div id="joy-hint"><span>移動<small>DRAG</small></span></div>
   <div id="touch-btns">
+    <button class="assemble-btn" id="btn-assemble" type="button"><span class="assemble-fill" id="assemble-fill"></span><span class="assemble-text"><span id="assemble-main">組み立てる</span><small id="assemble-sub">ASSEMBLE THE LIGHT · 10s</small></span></button>
     <button class="act-btn" id="btn-camera" type="button">視点<small id="camera-state">会場 CAM</small></button>
     <button class="act-btn" id="btn-jump" type="button">ジャンプ<small>JUMP</small></button>
     <button class="act-btn" id="btn-gadget" type="button">光害<small id="gadget-state">GADGET</small></button>
@@ -516,17 +580,17 @@
       </div>
       <div class="jp-title">光害シミュレーター</div>
       <h1>Light Pollution <span class="glow">Simulator</span></h1>
-      <p class="sub">No score, no ejection. Just you, the crowd, and a deeply illegal penlight rig.</p>
+      <p class="sub">No score, no ejection. Just you, the crowd, and a deeply illegal bundle of penlights.</p>
       <div class="rules">
-        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>光害</b> to raise the peacock rig — a flashing fan of modified penlights. Press again to fold it away.</span></div>
+        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). It sits dark in your hand until you press <b>光害</b> — then it's up overhead, flashing and twisting. Press again to switch it off and lower it.</span></div>
         <div class="rule"><span class="num">2</span><span class="ric">◎</span><span><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
-        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count and member colors — your oshi's color themes the rig.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count, crowd density and member colors — your oshi's color themes the bundle.</span></div>
         <div class="rule"><span class="num">4</span><span class="ric">↩</span><span>Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
       </div>
       <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
       <div class="scene-summary"></div>
       <button class="big-btn" id="btn-start">入場する — Start</button>
-      <div class="keys"><span class="keys-kb"><b>WASD</b> move &nbsp;<b>drag</b> look &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> jump &nbsp;<b>C</b> camera</span><span class="keys-touch">Left thumb drags to move, right thumb drags to look.<br><b>光害</b> raises the rig, <b>視点</b> switches camera.</span></div>
+      <div class="keys"><span class="keys-kb"><b>WASD</b> move &nbsp;<b>drag</b> look &nbsp;<b>E</b> assemble &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> jump &nbsp;<b>C</b> camera</span><span class="keys-touch">Left thumb drags to move, right thumb drags to look.<br><b>組み立てる</b> assembles the light, <b>光害</b> raises it, <b>視点</b> switches camera.</span></div>
       <div class="disclaimer">非公式ファンメイド · Unofficial fan-made simulator — not affiliated with any group, artist or venue.</div>
     </div>
   </div>
@@ -563,6 +627,14 @@
       <div class="edit-sec">
         <div class="edit-label">アイドル人数<span>Idols</span></div>
         <div class="count-row" id="count-row"><button class="count-btn" type="button" data-count="1" aria-label="1 idols">1</button><button class="count-btn" type="button" data-count="2" aria-label="2 idols">2</button><button class="count-btn" type="button" data-count="3" aria-label="3 idols">3</button><button class="count-btn" type="button" data-count="4" aria-label="4 idols">4</button><button class="count-btn" type="button" data-count="5" aria-label="5 idols">5</button><button class="count-btn" type="button" data-count="6" aria-label="6 idols">6</button><button class="count-btn" type="button" data-count="7" aria-label="7 idols">7</button><button class="count-btn" type="button" data-count="8" aria-label="8 idols">8</button></div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label">観客密度<span>Crowd density</span></div>
+        <div class="crowd-row">
+          <input type="range" id="crowd-slider" min="0" max="100" step="1" value="72" aria-label="Crowd density">
+          <div class="crowd-count" id="crowd-count">約0人</div>
+        </div>
+        <div class="crowd-ends"><span>ガラガラ sparse</span><span>ぎゅうぎゅう packed</span></div>
       </div>
       <div class="edit-sec">
         <div class="edit-label">メンバーカラー<span>Member colors · selected = your oshi 推し</span></div>
@@ -615,7 +687,7 @@
   var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
   /* the scene being edited: idol count + member colors (all 8 slots are
      kept, so shrinking then regrowing the group restores their colors) */
-  var sceneCfg = { count: 5, colors: PEN_COLORS.slice() };
+  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72 }; // crowd = density 0..100
   var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
   function sceneColor(i) { return sceneCfg.colors[((i % sceneCfg.count) + sceneCfg.count) % sceneCfg.count]; }
   var GUARD_LINES = ["光害です！", "ペンライト下げて！", "ちょっと待って！", "明るすぎます！", "お客様！", "まぶしい！"];
@@ -1107,25 +1179,27 @@
   var HAIR = ["#241d2b", "#3a2a20", "#15131c", "#4a3428", "#2b2b38", "#5a3a5e"];
   var SHIRTS = ["#3a4060", "#4a3a63", "#33505e", "#5a3d4a", "#3f5244", "#4d4470"];
 
-  function penlightModel(color, scale) {
+  /* a real penlight against a ~2-unit person: slim tube, short handle */
+  function penlightModel(color, scale, glowScale) {
     var g = new THREE.Group();
-    var handle = mesh(cylGeo(0.028, 0.032, 0.17, 10), mat("#e8eaf2", 0.4), 0, 0.02, 0, g);
+    var handle = mesh(cylGeo(0.017, 0.019, 0.14, 10), mat("#e8eaf2", 0.4), 0, 0, 0, g);
     handle.castShadow = false;
     var tubeMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(color), emissive: new THREE.Color(color),
-      emissiveIntensity: 2.4, roughness: 0.35
+      emissiveIntensity: 2.2, roughness: 0.35
     });
-    var tube = mesh(cylGeo(0.045, 0.05, 0.46, 12), tubeMat, 0, 0.33, 0, g);
-    var cap = mesh(sphGeo(0.045, 10), tubeMat, 0, 0.56, 0, g);
+    mesh(cylGeo(0.02, 0.021, 0.27, 12), tubeMat, 0, 0.205, 0, g);
+    var cap = mesh(sphGeo(0.02, 10), tubeMat, 0, 0.34, 0, g);
     cap.scale.y = 0.7;
-    var glow = glowSprite(color, 0.85, 0.75);
-    glow.position.y = 0.36;
+    var glow = glowSprite(color, glowScale || 0.5, 0.5);
+    glow.position.y = 0.21;
     g.add(glow);
     g.scale.setScalar(scale || 1);
-    g.userData = { tubeMat: tubeMat, glow: glow };
+    g.userData = { tubeMat: tubeMat, glow: glow, colorHex: color };
     return g;
   }
   function setPenColor(pen, color) {
+    pen.userData.colorHex = color;
     pen.userData.tubeMat.color.set(color);
     pen.userData.tubeMat.emissive.set(color);
     pen.userData.glow.material.color.set(color);
@@ -1178,46 +1252,94 @@
     return { group: g, torso: torso, headG: headG, armL: armL, armR: armR, legL: legL, legR: legR, shirtMat: shirt };
   }
 
-  /* crowd fan: one arm up waving a member-color penlight */
-  function buildFan(c) {
-    var happi = c.phase > 4.6;
-    var body = buildBody({
-      skin: SKIN[c.seed % SKIN.length],
-      hair: HAIR[c.seed % HAIR.length],
-      shirt: happi ? (c.seed % 2 ? "#c2336b" : "#2456a8") : SHIRTS[c.seed % SHIRTS.length],
-      longHair: c.seed % 3 === 0,
-      sleeves: true, simple: true
-    });
-    if (happi) {
-      var tp = textPlane([{ text: "推", size: 170 }], 0.4, 0.4, { fg: "rgba(255,255,255,0.92)" });
-      tp.position.set(0, 1.26, 0.2);
-      body.group.add(tp);
+  /* crowd fans: one arm up waving a member-color penlight. Rendered as
+     instanced parts (one draw call per body part for the whole floor) so
+     the density slider can pack the house shoulder to shoulder. */
+  var CROWD_MAX = 600;
+  var crowdParts = null;
+  var _cBase = new THREE.Matrix4(), _cArm = new THREE.Matrix4(),
+      _cPen = new THREE.Matrix4(), _cHead = new THREE.Matrix4(),
+      _cTmp = new THREE.Matrix4(), _cTmp2 = new THREE.Matrix4(),
+      _cV = new THREE.Vector3(), _cS = new THREE.Vector3(),
+      _cQ = new THREE.Quaternion(), _cE = new THREE.Euler(),
+      _cColor = new THREE.Color();
+  function localMat(out, px, py, pz, rx, ry, rz, sx, sy, sz) {
+    _cE.set(rx, ry, rz);
+    out.compose(_cV.set(px, py, pz), _cQ.setFromEuler(_cE),
+      _cS.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz));
+  }
+  function crowdPart(mesh, idx, base, px, py, pz, rx, ry, rz, sx, sy, sz) {
+    localMat(_cTmp, px, py, pz, rx, ry, rz, sx, sy, sz);
+    _cTmp2.multiplyMatrices(base, _cTmp);
+    mesh.setMatrixAt(idx, _cTmp2);
+  }
+  (function initCrowdParts() {
+    var cap = softwareGL ? 160 : CROWD_MAX;
+    function iMesh(geo, material, count) {
+      var m = new THREE.InstancedMesh(geo, material, count);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.count = 0;
+      scene3.add(m);
+      return m;
     }
-    var side = c.seed % 2 ? 1 : -1;
-    var upArm = side > 0 ? body.armR : body.armL;
-    var downArm = side > 0 ? body.armL : body.armR;
-    downArm.rotation.z = -side * 0.18;
-    var pen = penlightModel(c.color, 1);
-    pen.position.set(0, -0.62, 0);
-    pen.rotation.z = Math.PI; // tube extends past the hand, along the arm
-    upArm.add(pen);
-    var blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
-    blob.rotation.x = -Math.PI / 2;
-    blob.position.y = 0.02;
-    blob.renderOrder = 1;
-    body.group.add(blob);
-    body.group.scale.setScalar(c.scale);
-    c.mesh = body.group;
-    c.body = body;
-    c.upArm = upArm;
-    c.armSide = side;
-    c.pen = pen;
-    c.blob = blob;
-    scene3.add(body.group);
+    function std(rough) {
+      return new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: rough });
+    }
+    var legGeo = rboxGeo(0.19, 0.82, 0.22, 0.06).clone();
+    legGeo.translate(0, -0.4, 0); // origin at the hip pivot
+    var armGeo = cylGeo(0.085, 0.075, 0.62, 10).clone();
+    armGeo.translate(0, -0.28, 0); // origin at the shoulder pivot
+    var tubeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    var glowMatI = new THREE.MeshBasicMaterial({
+      map: glowTex, transparent: true, opacity: 0.42, toneMapped: false,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    crowdParts = {
+      leg: iMesh(legGeo, mat("#1b1826", 0.85), cap * 2),
+      torso: iMesh(rboxGeo(0.62, 0.7, 0.38, 0.12), std(0.8), cap),
+      arm: iMesh(armGeo, std(0.8), cap * 2),
+      head: iMesh(sphGeo(0.235, 16), std(0.6), cap),
+      hair: iMesh(sphGeo(0.25, 16), std(0.85), cap),
+      longHair: iMesh(rboxGeo(0.42, 0.62, 0.14, 0.06), std(0.85), cap),
+      happi: iMesh(new THREE.PlaneGeometry(0.4, 0.4),
+        new THREE.MeshBasicMaterial({
+          map: textTexture([{ text: "推", size: 170 }], { fg: "rgba(255,255,255,0.92)" }),
+          transparent: true, side: THREE.DoubleSide
+        }), cap),
+      handle: iMesh(cylGeo(0.017, 0.019, 0.14, 8), mat("#e8eaf2", 0.4), cap),
+      tube: iMesh(cylGeo(0.02, 0.021, 0.27, 10), tubeMat, cap),
+      cap: iMesh(sphGeo(0.02, 10), tubeMat, cap),
+      glow: iMesh(new THREE.PlaneGeometry(1, 1), glowMatI, cap),
+      blob: iMesh(new THREE.CircleGeometry(0.42, 18),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }), cap)
+    };
+    crowdParts.glow.renderOrder = 6;
+    crowdParts.blob.renderOrder = 1;
+  })();
+  function refreshCrowdColors() {
+    if (!crowdParts || !crowd) return;
+    crowd.forEach(function (c, i) {
+      _cColor.set(c.shirt);
+      crowdParts.torso.setColorAt(i, _cColor);
+      crowdParts.arm.setColorAt(i * 2, _cColor);
+      crowdParts.arm.setColorAt(i * 2 + 1, _cColor);
+      _cColor.set(c.skin);
+      crowdParts.head.setColorAt(i, _cColor);
+      _cColor.set(c.hair);
+      crowdParts.hair.setColorAt(i, _cColor);
+      crowdParts.longHair.setColorAt(i, _cColor);
+      _cColor.set(c.color);
+      crowdParts.tube.setColorAt(i, _cColor);
+      crowdParts.cap.setColorAt(i, _cColor);
+      crowdParts.glow.setColorAt(i, _cColor);
+    });
+    ["torso", "arm", "head", "hair", "longHair", "tube", "cap", "glow"].forEach(function (k) {
+      if (crowdParts[k].instanceColor) crowdParts[k].instanceColor.needsUpdate = true;
+    });
   }
 
-  /* the player: pink happi, hachimaki, a fan of penlights per hand */
+  /* the player: pink happi, hachimaki, penlight in the right hand */
   var playerMesh = null;
   function buildPlayerMesh() {
     var body = buildBody({ skin: SKIN[0], hair: HAIR[0], shirt: "#ff4d8d", pants: "#221d30", sleeves: true });
@@ -1243,51 +1365,49 @@
       pivot.rotation.z = side * 0.35;
       tails.push(pivot);
     });
-    // one oshi penlight in the right hand, always
+    // one oshi penlight in the right hand, until the bundle replaces it
     var handPen = penlightModel(sceneCfg.colors[selectedIdol], 1.05);
     handPen.position.set(0, -0.62, 0);
     handPen.rotation.z = Math.PI;
     body.armR.add(handPen);
+    // where the right hand is, so the bundle can sit in it while staying
+    // upright (a wrist bends; the tubes point up held low or raised high)
+    var handAnchor = new THREE.Object3D();
+    handAnchor.position.set(0, -0.62, 0);
+    body.armR.add(handAnchor);
     // happi takes the oshi color too (own material instance)
     body.torso.material = body.torso.material.clone();
     var happiMat = body.torso.material;
 
-    /* THE GADGET: a peacock-tail fan of modified penlights on a back rig.
-       Folded it hangs behind you like a tail; raised it spreads and flashes. */
+    /* THE GADGET: a hand-held peacock bundle — modified penlights taped
+       around one grip, splayed in a fixed 3D cluster. It does not fan
+       open: you hold it, raise it overhead, and twist it around the
+       vertical axis. Dark in the hand until switched on. */
     var gadget = new THREE.Group();
-    gadget.position.set(0, 1.16, 0.34);
+    gadget.visible = false; // not assembled yet
     g.add(gadget);
-    var plate = mesh(rboxGeo(0.46, 0.58, 0.13, 0.05), mat("#241430", 0.45, 0.35), 0, 0, 0.02, gadget);
-    plate.castShadow = true;
-    var hubRing = mesh(new THREE.TorusGeometry(0.17, 0.035, 10, 26), mat("#ffd23f", 0.3, 0.7), 0, 0.05, 0.1, gadget);
+    var grip = mesh(cylGeo(0.045, 0.052, 0.32, 12), mat("#241430", 0.5, 0.3), 0, -0.02, 0, gadget);
+    grip.castShadow = true;
+    [0.06, 0.13].forEach(function (ty) { // tape wraps binding the bundle
+      var tape = mesh(new THREE.TorusGeometry(0.058, 0.018, 8, 20), mat("#ffd23f", 0.55), 0, ty, 0, gadget);
+      tape.rotation.x = Math.PI / 2;
+    });
     var feathers = [];
-    function featherRow(count, spread, scale, zOff, row) {
-      for (var i = 0; i < count; i++) {
-        var t = count > 1 ? i / (count - 1) - 0.5 : 0;
-        var angle = t * spread;
-        var pivot = new THREE.Group();
-        pivot.position.set(0, 0.05, zOff);
-        gadget.add(pivot);
-        var pen = penlightModel(sceneColor(i + row), scale);
-        pen.position.y = 0.12;
-        pivot.add(pen);
-        // peacock eye at the tip: gold disc, colored center
-        var eyeOuter = mesh(sphGeo(0.105, 12), mat("#ffd23f", 0.35, 0.4, "#ffd23f", 0.35), 0, 0.12 + 0.6 * scale, 0.02, pivot);
-        eyeOuter.scale.set(1, 1.3, 0.38);
-        var eyeMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(sceneColor(i + row)), emissive: new THREE.Color(sceneColor(i + row)),
-          emissiveIntensity: 1.6, roughness: 0.4
-        });
-        var eyeInner = mesh(sphGeo(0.062, 12), eyeMat, 0, 0.12 + 0.6 * scale, 0.055, pivot);
-        eyeInner.scale.set(1, 1.35, 0.38);
-        feathers.push({
-          pivot: pivot, pen: pen, eyeMat: eyeMat, eyeOuter: eyeOuter, eyeInner: eyeInner,
-          angle: angle, row: row, phase: i * 0.85 + row * 2.1, idx: i
-        });
-      }
+    function bundlePen(azimuth, tilt, scale, idx, row) {
+      var pivot = new THREE.Group();
+      pivot.position.set(0, 0.1, 0);
+      pivot.rotation.order = "YXZ";
+      pivot.rotation.y = azimuth;
+      pivot.rotation.x = tilt;
+      gadget.add(pivot);
+      var pen = penlightModel(sceneColor(idx + row * 3), scale, 0.4);
+      pen.position.y = 0.13;
+      pivot.add(pen);
+      feathers.push({ pivot: pivot, pen: pen, row: row, phase: idx * 0.85 + row * 2.1, idx: idx });
     }
-    featherRow(13, 2.7, 2.95, 0.1, 0);
-    featherRow(9, 2.1, 2.15, 0.2, 1);
+    bundlePen(0, 0, 1.8, 0, 0); // center tube, straight up
+    for (var bi = 0; bi < 6; bi++) bundlePen(bi / 6 * Math.PI * 2 + 0.3, 0.34, 1.7, bi + 1, 1);
+    for (var bo = 0; bo < 10; bo++) bundlePen(bo / 10 * Math.PI * 2, 0.64, 1.55, bo + 7, 2);
     // the light pollution itself
     var halo = glowSprite("#ff9ec4", 3.2, 0.55);
     halo.position.y = 1.45;
@@ -1310,7 +1430,7 @@
     g.add(pool);
     g.scale.setScalar(1.06);
     scene3.add(g);
-    return { group: g, body: body, handPen: handPen, happiMat: happiMat, gadget: gadget, feathers: feathers, halo: halo, core: core, light: light, ring: ring, pool: pool, tails: tails };
+    return { group: g, body: body, handPen: handPen, handAnchor: handAnchor, happiMat: happiMat, gadget: gadget, feathers: feathers, halo: halo, core: core, light: light, ring: ring, pool: pool, tails: tails };
   }
 
   /* STAFF guard with cap, armband and flashlight cone */
@@ -1467,30 +1587,72 @@
   playerMesh = buildPlayerMesh();
   rebuildIdols();
 
+  /* home spots on a staggered grid; density sets the spacing, from a
+     sparse floor to shoulder-to-shoulder */
+  function crowdLayout() {
+    var d = clamp(sceneCfg.crowd, 0, 100) / 100;
+    var spacing = 4.2 * Math.pow(1.05 / 4.2, d);
+    var halfX = ARENA.halfW - 0.75, zFront = -6.35, zBack = 13.75;
+    var cap = softwareGL ? 120 : CROWD_MAX, cols, rows;
+    do {
+      cols = Math.max(1, Math.floor(halfX * 2 / spacing) + 1);
+      rows = Math.max(1, Math.floor((zBack - zFront) / spacing) + 1);
+      if (cols * rows <= cap) break;
+      spacing *= 1.06;
+    } while (true);
+    var homes = [];
+    for (var r = 0; r < rows; r++) {
+      var xOff = (r % 2 ? 0.25 : -0.25) * spacing;
+      for (var col = 0; col < cols; col++) {
+        homes.push({
+          x: clamp(-(cols - 1) * spacing / 2 + col * spacing + xOff, -halfX, halfX),
+          z: zFront + r * spacing
+        });
+      }
+    }
+    return { homes: homes, spacing: spacing };
+  }
+  function hash01(n) {
+    var v = Math.sin(n * 12.9898) * 43758.5453;
+    return v - Math.floor(v);
+  }
   function buildCrowd() {
-    var target = softwareGL ? 24 : Math.round(clamp(ARENA.halfW * 2 * 22 / 15, 30, 46));
+    var layout = crowdLayout();
     if (!crowd) crowd = [];
-    while (crowd.length < target) {
+    while (crowd.length < layout.homes.length) {
+      var seed = (Math.random() * 997) | 0;
       var ci = (Math.random() * 8) | 0;
-      var c = {
-        x: rnd(-ARENA.halfW + 0.8, ARENA.halfW - 0.8), z: rnd(ARENA.zMin + 1.2, ARENA.zMax - 0.8),
-        vx: 0, vz: 0, seed: (Math.random() * 997) | 0, scale: rnd(0.92, 1.06),
+      var phase = rnd(0, Math.PI * 2);
+      var happi = phase > 4.6;
+      crowd.push({
+        x: 0, z: 0, hx: 0, hz: 0, vx: 0, vz: 0, fresh: true,
+        seed: seed, scale: rnd(0.92, 1.06), phase: phase, bounce: 0,
         color: sceneCfg.colors[ci % sceneCfg.count], colorIdx: ci,
-        phase: rnd(0, Math.PI * 2), tx: 0, tz: 0, retarget: rnd(0, 4), bounce: 0, rot: 0
-      };
-      c.tx = c.x; c.tz = c.z;
-      buildFan(c);
-      crowd.push(c);
+        skin: SKIN[seed % SKIN.length], hair: HAIR[seed % HAIR.length],
+        shirt: happi ? (seed % 2 ? "#c2336b" : "#2456a8") : SHIRTS[seed % SHIRTS.length],
+        happi: happi, longHair: seed % 3 === 0, armSide: seed % 2 ? 1 : -1
+      });
     }
-    while (crowd.length > target) {
-      var dead = crowd.pop();
-      if (dead.mesh) scene3.remove(dead.mesh);
-    }
+    crowd.length = layout.homes.length; // back rows thin out first
+    crowd.forEach(function (c, i) {
+      var home = layout.homes[i];
+      c.hx = home.x + (hash01(c.seed + 1) - 0.5) * layout.spacing * 0.42;
+      c.hz = home.z + (hash01(c.seed + 57) - 0.5) * layout.spacing * 0.36;
+      if (c.fresh) { c.x = c.hx; c.z = c.hz; c.fresh = false; }
+    });
+    var n = crowd.length;
+    crowdParts.leg.count = crowdParts.arm.count = n * 2;
+    crowdParts.torso.count = crowdParts.head.count = crowdParts.hair.count =
+      crowdParts.longHair.count = crowdParts.happi.count = crowdParts.handle.count =
+      crowdParts.tube.count = crowdParts.cap.count = crowdParts.glow.count =
+      crowdParts.blob.count = n;
+    refreshCrowdColors();
   }
 
   function reset() {
     player = {
       x: 0, z: 6.5, vx: 0, vz: 0, face: 0, rot: 0,
+      assembled: false, assembling: false, assembleT: 0, assembleLast: 0,
       gadgetOn: false, gadgetT: 0, jumpY: 0, jumpV: 0
     };
     if (guards) guards.forEach(function (g) { scene3.remove(g.mesh.group); g.bubble.remove(); });
@@ -1639,6 +1801,7 @@
     keys[k] = true;
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(k) >= 0) e.preventDefault();
     if (state === "playing") {
+      if (k === "e") startAssemble();
       if (k === "f" || k === "g") toggleGadget();
       if (k === " ") tryJump();
       if (k === "c" || k === "v") toggleCamera();
@@ -1695,22 +1858,55 @@
     var el = $(id);
     el.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
   }
+  bindBtn("btn-assemble", function () { if (state === "playing") startAssemble(); });
   bindBtn("btn-gadget", function () { if (state === "playing") toggleGadget(); });
   bindBtn("btn-jump", function () { if (state === "playing") tryJump(); });
   bindBtn("btn-camera", function () { if (state === "playing") toggleCamera(); });
 
   /* ---------------- actions ---------------- */
+  var ASSEMBLE_SECONDS = 10;
+  function startAssemble() {
+    if (!player || player.assembled || player.assembling) return;
+    player.assembling = true;
+    player.assembleT = 0;
+    player.assembleLast = performance.now();
+    buzz(12);
+    floater(player.x, player.z, "組み立て中…", "#ffd23f", 17, 2.9);
+    beep(520, 0.12, "triangle", 0.05);
+    updateHUD();
+  }
+  function finishAssemble() {
+    player.assembling = false;
+    player.assembled = true;
+    player.gadgetOn = false; // assembled and in hand, still dark
+    player.gadgetT = 0;
+    buzz([14, 40, 14]);
+    floater(player.x, player.z, "組み立て完了！", "#ffd23f", 19, 2.9);
+    beep(784, 0.12, "triangle", 0.06);
+    setTimeout(function () { beep(1175, 0.2, "triangle", 0.06); }, 110);
+    updateHUD();
+  }
   function toggleGadget() {
+    if (!player.assembled) {
+      // nothing to switch on yet: point at the assemble button
+      floater(player.x, player.z, player.assembling ? "組み立て中…" : "まず組み立てて！", "#ffd23f", 16, 2.9);
+      beep(330, 0.14, "triangle", 0.05);
+      var ab = $("btn-assemble");
+      ab.classList.remove("nudge");
+      void ab.offsetWidth; // restart the nudge animation
+      ab.classList.add("nudge");
+      return;
+    }
     player.gadgetOn = !player.gadgetOn;
     buzz(player.gadgetOn ? [14, 40, 14] : 10);
     if (player.gadgetOn) {
-      floater(player.x, player.z, "光害展開！", "#ffd23f", 20, 3.4);
+      floater(player.x, player.z, "光害点灯！", "#ffd23f", 20, 3.4);
       beep(660, 0.12, "triangle", 0.07);
       setTimeout(function () { beep(880, 0.12, "triangle", 0.07); }, 90);
       setTimeout(function () { beep(1320, 0.22, "triangle", 0.07); }, 180);
-      burst(player.x, player.z, sceneCfg.colors[selectedIdol], 18, 3.4, 2.2);
+      burst(player.x, player.z, sceneCfg.colors[selectedIdol], 18, 3.4, 2.6);
     } else {
-      floater(player.x, player.z, "収納。", "#9aa1b5", 14, 3.0);
+      floater(player.x, player.z, "消灯。", "#9aa1b5", 14, 3.0);
       beep(520, 0.16, "triangle", 0.05, 300);
     }
     updateHUD();
@@ -1752,8 +1948,6 @@
     playerMesh.feathers.forEach(function (f) {
       var col = sceneColor(selectedIdol + f.idx + f.row * 3);
       setPenColor(f.pen, col);
-      f.eyeMat.color.set(col);
-      f.eyeMat.emissive.set(col);
     });
   }
 
@@ -1768,7 +1962,7 @@
     beep(660, 0.14, "triangle", 0.07); setTimeout(function () { beep(990, 0.2, "triangle", 0.07); }, 130);
   }
   function pauseGame() { if (state !== "playing") return; state = "paused"; document.body.classList.remove("playing"); joy.active = false; joy.dx = joy.dy = 0; ytPause(); $("pause-screen").classList.remove("hidden"); }
-  function resumeGame() { if (state !== "paused") return; state = "playing"; document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
+  function resumeGame() { if (state !== "paused") return; state = "playing"; if (player && player.assembling) player.assembleLast = performance.now(); document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
   $("btn-start").addEventListener("click", startGame);
   $("btn-resume").addEventListener("click", resumeGame);
   $("btn-pause").addEventListener("click", function () { state === "playing" ? pauseGame() : resumeGame(); });
@@ -1975,7 +2169,7 @@
 
   /* ---------------- edit scene menu ---------------- */
   function updateSceneSummary() {
-    var text = "アイドル " + sceneCfg.count + "人 · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    var text = "アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
     document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
   }
   function slotTextColor(hex) {
@@ -1988,8 +2182,8 @@
     rebuildIdols();
     if (crowd) crowd.forEach(function (c) {
       c.color = sceneCfg.colors[(c.colorIdx || 0) % sceneCfg.count];
-      if (c.pen) setPenColor(c.pen, c.color);
     });
+    refreshCrowdColors();
     ledStripMats.forEach(function (m, i) { m.color.set(sceneColor(i)); });
     streakMats.forEach(function (m, i) { m.color.set(sceneColor(i)); });
     beamHeads.forEach(function (b) {
@@ -2021,6 +2215,7 @@
       sw.classList.toggle("on", sw.dataset.color === sceneCfg.colors[selectedIdol]);
     });
     $("custom-color").value = sceneCfg.colors[selectedIdol];
+    syncCrowdUI();
     updateSceneSummary();
   }
   function openEditor(returnId) {
@@ -2063,6 +2258,16 @@
     sceneCfg.colors[selectedIdol] = this.value;
     applyScene();
   });
+  function syncCrowdUI() {
+    $("crowd-slider").value = sceneCfg.crowd;
+    $("crowd-count").textContent = "約" + (crowd ? crowd.length : 0) + "人";
+  }
+  $("crowd-slider").addEventListener("input", function () {
+    sceneCfg.crowd = clamp(+this.value, 0, 100);
+    buildCrowd(); // live: the floor repacks behind the sheet
+    syncCrowdUI();
+    updateSceneSummary();
+  });
 
   function fmtTime(s) {
     s = Math.floor(s);
@@ -2074,8 +2279,31 @@
     $("v-bpm").textContent = bpm;
     var gb = $("btn-gadget");
     gb.classList.toggle("on", !!(player && player.gadgetOn));
-    $("gadget-state").textContent = player && player.gadgetOn ? "展開中 ON" : "GADGET";
+    gb.classList.toggle("locked", !(player && player.assembled));
+    $("gadget-state").textContent =
+      player && player.gadgetOn ? "点灯中 ON" :
+      player && player.assembled ? "手持ち OFF" :
+      player && player.assembling ? "組み立て中…" : "未組立";
     $("camera-state").textContent = camMode === "fp" ? "一人称 FP" : "会場 CAM";
+    updateAssembleUI();
+  }
+  function updateAssembleUI() {
+    var ab = $("btn-assemble");
+    if (player && player.assembled) { ab.classList.add("hidden"); return; }
+    ab.classList.remove("hidden");
+    if (player && player.assembling) {
+      var pct = clamp(player.assembleT / ASSEMBLE_SECONDS, 0, 1);
+      ab.classList.add("assembling");
+      $("assemble-fill").style.width = (pct * 100).toFixed(1) + "%";
+      $("assemble-main").textContent = "組み立て中… " + Math.floor(pct * 100) + "%";
+      $("assemble-sub").textContent = "ASSEMBLING · 残り " +
+        Math.max(0, ASSEMBLE_SECONDS - player.assembleT).toFixed(1) + "s";
+    } else {
+      ab.classList.remove("assembling");
+      $("assemble-fill").style.width = "0%";
+      $("assemble-main").textContent = "組み立てる";
+      $("assemble-sub").textContent = "ASSEMBLE THE LIGHT · 10s";
+    }
   }
 
   /* ---------------- update ---------------- */
@@ -2108,7 +2336,18 @@
       sp.r = 2.5;
     });
 
-    // gadget unfolds / folds
+    // assembling the light: a plain 10-second load, no animation.
+    // Wall-clock, so a slow frame rate doesn't stretch it past 10s;
+    // pausing resets the tick so paused time doesn't count.
+    if (player.assembling) {
+      var nowMs = performance.now();
+      player.assembleT += player.assembleLast ?
+        (nowMs - player.assembleLast) / 1000 : dt;
+      player.assembleLast = nowMs;
+      if (player.assembleT >= ASSEMBLE_SECONDS) finishAssemble();
+      else updateAssembleUI(); // smooth load bar, not the 4 Hz HUD tick
+    }
+    // gadget raises + lights / lowers + goes dark in the hand
     var gTarget = player.gadgetOn ? 1 : 0;
     player.gadgetT += clamp(gTarget - player.gadgetT, -dt * 1.9, dt * 1.9);
 
@@ -2197,22 +2436,19 @@
 
   function updateCrowd(dt, beatPhase) {
     var bounce = Math.pow(1 - beatPhase, 2);
+    var ents = (guards || []).concat(player ? [player] : []);
     crowd.forEach(function (c) {
-      c.retarget -= dt;
-      if (c.retarget <= 0) {
-        c.retarget = rnd(2.5, 6);
-        c.tx = clamp(c.x + rnd(-2.8, 2.8), -ARENA.halfW + 0.7, ARENA.halfW - 0.7);
-        c.tz = clamp(c.z + rnd(-2.2, 2.2), ARENA.zMin + 1, ARENA.zMax - 0.7);
-      }
-      var dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz) || 1;
-      var sp = d > 0.25 ? 0.8 : 0;
-      c.vx += (dx / d * sp - c.vx) * dt * 2;
-      c.vz += (dz / d * sp - c.vz) * dt * 2;
-      // part around the glowing menace / guards
-      var ents = guards.concat(player ? [player] : []);
+      // hold the home spot; shove aside for the glowing menace / guards,
+      // then shuffle back into the pack
+      c.vx += ((c.hx - c.x) * 7 - c.vx * 4.2) * dt;
+      c.vz += ((c.hz - c.z) * 7 - c.vz * 4.2) * dt;
       ents.forEach(function (e) {
         var ex = c.x - e.x, ez = c.z - e.z, ed = Math.hypot(ex, ez);
-        if (ed > 0.01 && ed < 1.35) { c.vx += ex / ed * 4.2 * dt; c.vz += ez / ed * 4.2 * dt; }
+        if (ed > 0.01 && ed < 1.3) {
+          var push = (1.3 - ed) * 16;
+          c.vx += ex / ed * push * dt;
+          c.vz += ez / ed * push * dt;
+        }
       });
       c.x = clamp(c.x + c.vx * dt, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
       c.z = clamp(c.z + c.vz * dt, ARENA.zMin + 0.9, ARENA.zMax - 0.55);
@@ -2227,20 +2463,50 @@
   var playerStep = 0;
   function syncEntities(now, dt) {
     var bounce = beatBounce(now);
-    // crowd
-    if (crowd) crowd.forEach(function (c) {
-      var bob = (c.bounce || 0) * 0.1;
-      c.mesh.position.set(c.x, bob, c.z);
-      if (c.blob) c.blob.position.y = 0.02 - bob / c.scale;
-      c.mesh.rotation.y = Math.sin(now * 0.9 + c.phase) * 0.16;
-      var wave = Math.sin(now * (bpm / 60) * Math.PI + c.phase);
-      c.upArm.rotation.z = c.armSide * (2.72 + wave * 0.16);
-      c.upArm.rotation.x = wave * 0.5;
-      c.body.legL.rotation.x = (c.bounce || 0) * 0.22;
-      c.body.legR.rotation.x = (c.bounce || 0) * 0.22;
-      c.body.headG.rotation.x = -0.12 - (c.bounce || 0) * 0.08;
-    });
-    // player + peacock gadget
+    // crowd: compose each fan's instanced part matrices
+    if (crowd && crowdParts) {
+      var P = crowdParts;
+      crowd.forEach(function (c, i) {
+        var bob = (c.bounce || 0) * 0.1;
+        localMat(_cBase, c.x, bob, c.z, 0, Math.sin(now * 0.9 + c.phase) * 0.16, 0,
+          c.scale, c.scale, c.scale);
+        var swing = (c.bounce || 0) * 0.22;
+        crowdPart(P.leg, i * 2, _cBase, -0.14, 0.88, 0, swing, 0, 0);
+        crowdPart(P.leg, i * 2 + 1, _cBase, 0.14, 0.88, 0, swing, 0, 0);
+        crowdPart(P.torso, i, _cBase, 0, 1.22, 0, 0, 0, 0);
+        var wave = Math.sin(now * (bpm / 60) * Math.PI + c.phase);
+        for (var ai = 0; ai < 2; ai++) {
+          var side = ai ? 1 : -1, up = side === c.armSide;
+          localMat(_cTmp, side * 0.37, 1.44, 0,
+            up ? wave * 0.5 : 0, 0, up ? side * (2.72 + wave * 0.16) : -side * 0.18);
+          _cArm.multiplyMatrices(_cBase, _cTmp);
+          P.arm.setMatrixAt(i * 2 + ai, _cArm);
+          if (up) { // penlight past the hand, along the raised arm
+            localMat(_cTmp, 0, -0.62, 0, 0, 0, Math.PI);
+            _cPen.multiplyMatrices(_cArm, _cTmp);
+          }
+        }
+        crowdPart(P.handle, i, _cPen, 0, 0, 0, 0, 0, 0);
+        crowdPart(P.tube, i, _cPen, 0, 0.205, 0, 0, 0, 0);
+        var ga = P.tube.instanceMatrix.array, go = i * 16;
+        _cTmp.compose(_cV.set(ga[go + 12], ga[go + 13], ga[go + 14]),
+          camera.quaternion, _cS.set(0.55 * c.scale, 0.55 * c.scale, 1));
+        P.glow.setMatrixAt(i, _cTmp);
+        crowdPart(P.cap, i, _cPen, 0, 0.34, 0, 0, 0, 0, 1, 0.7, 1);
+        localMat(_cTmp, 0, 1.74, 0, -0.12 - (c.bounce || 0) * 0.08, 0, 0);
+        _cHead.multiplyMatrices(_cBase, _cTmp);
+        P.head.setMatrixAt(i, _cHead);
+        crowdPart(P.hair, i, _cHead, 0, 0.045, 0.045, 0, 0, 0, 1, 0.96, 1);
+        if (c.longHair) crowdPart(P.longHair, i, _cHead, 0, -0.3, 0.19, 0, 0, 0);
+        else crowdPart(P.longHair, i, _cHead, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        if (c.happi) crowdPart(P.happi, i, _cBase, 0, 1.26, 0.2, 0, 0, 0);
+        else crowdPart(P.happi, i, _cBase, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        localMat(_cTmp, c.x, 0.02, c.z, -Math.PI / 2, 0, 0, c.scale, c.scale, 1);
+        P.blob.setMatrixAt(i, _cTmp);
+      });
+      for (var pk in P) P[pk].instanceMatrix.needsUpdate = true;
+    }
+    // player + hand-held bundle
     if (player) {
       var p = player, pm = playerMesh;
       var speed = Math.hypot(p.vx, p.vz);
@@ -2252,44 +2518,75 @@
       var waveP = Math.sin(now * (bpm / 60) * Math.PI);
       var gt = p.gadgetT;
       var gEase = gt * gt * (3 - 2 * gt);
-      // arms: one penlight up normally, both up when the rig is raised
-      pm.body.armR.rotation.z = 2.68 - waveP * 0.14;
-      pm.body.armR.rotation.x = -waveP * 0.42;
-      pm.body.armL.rotation.z = (-0.25 + waveP * 0.2) * (1 - gEase) + (-2.68 + waveP * 0.14) * gEase;
-      pm.body.armL.rotation.x = waveP * 0.42 * gEase;
+      /* arms by state: waving one penlight normally; both hands down
+         front while assembling; bundle held low and dark once assembled;
+         raised overhead when switched on. Poses damp toward targets so
+         raising / lowering reads as one motion. */
+      var armRZ, armRX, armLZ, armLX;
+      if (p.assembling) {
+        armRZ = 0.38; armRX = 0.82 + Math.sin(now * 7) * 0.04;
+        armLZ = -0.38; armLX = 0.82 + Math.cos(now * 6.3) * 0.04;
+      } else if (p.assembled) {
+        // interpolate held-low -> raised overhead with the on/off ease
+        armRZ = 0.34 + (2.84 - bounce * 0.06 - 0.34) * gEase;
+        armRX = 0.28 + (0.18 + waveP * 0.08 - 0.28) * gEase;
+        armLZ = -0.3 + waveP * 0.15;
+        armLX = waveP * 0.2;
+      } else {
+        armRZ = 2.68 - waveP * 0.14; armRX = -waveP * 0.42;
+        armLZ = -0.25 + waveP * 0.2; armLX = 0;
+      }
+      var armK = 1 - Math.exp(-dt * 8);
+      pm.body.armR.rotation.z += (armRZ - pm.body.armR.rotation.z) * armK;
+      pm.body.armR.rotation.x += (armRX - pm.body.armR.rotation.x) * armK;
+      pm.body.armL.rotation.z += (armLZ - pm.body.armL.rotation.z) * armK;
+      pm.body.armL.rotation.x += (armLX - pm.body.armL.rotation.x) * armK;
       var swing = speed > 0.8 && p.jumpY <= 0.01 ? Math.sin(playerStep) * 0.75 : 0;
       pm.body.legL.rotation.x = swing + p.jumpY * 0.35;
       pm.body.legR.rotation.x = -swing - p.jumpY * 0.2;
       pm.tails.forEach(function (tail, ti) {
         tail.rotation.x = 0.35 + Math.sin(now * 7 + ti * 1.7) * 0.22 + speed * 0.03;
       });
-      // feathers unfold from a folded tail into the full fan, flashing
-      pm.gadget.rotation.x = -0.34 * gEase;
-      pm.gadget.position.y = 1.16 + gEase * 0.22;
+      /* the bundle sits in the right hand and stays upright; switched on
+         it twists back and forth around the vertical axis on the beat.
+         The splay is fixed — nothing fans open. */
+      pm.handPen.visible = !p.assembled && !p.assembling;
+      pm.gadget.visible = !!p.assembled;
+      if (p.assembled) {
+        pm.group.updateMatrixWorld(true);
+        pm.handAnchor.getWorldPosition(projV);
+        pm.group.worldToLocal(projV);
+        pm.gadget.position.copy(projV);
+        pm.gadget.rotation.set(
+          -0.14 * (1 - gEase),
+          waveP * 2.05 * gEase, // the twist
+          0.06 * (1 - gEase)
+        );
+      }
       pm.feathers.forEach(function (f) {
-        var folded = Math.PI + f.angle * 0.13;
-        f.pivot.rotation.z = folded + (f.angle - folded) * gEase +
-          Math.sin(now * 2.1 + f.phase) * 0.035 * gEase;
         var pulse = 0.5 + 0.5 * Math.sin(now * 11 + f.phase * 1.9);
-        f.pen.userData.tubeMat.emissiveIntensity = 0.75 + gEase * (0.9 + pulse * 1.7);
-        f.pen.userData.glow.material.opacity = 0.3 + gEase * (0.25 + pulse * 0.55);
-        f.eyeMat.emissiveIntensity = 0.7 + gEase * (0.8 + pulse * 2.0);
-        var es = 1 + gEase * pulse * 0.22;
-        f.eyeOuter.scale.set(es, 1.3 * es, 0.38);
-        f.eyeInner.scale.set(es, 1.35 * es, 0.38);
+        // held in hand before turning on: dark tubes, no glow at all
+        f.pen.userData.tubeMat.emissiveIntensity = gEase * (1.0 + pulse * 1.9);
+        tmpColor.set(f.pen.userData.colorHex).multiplyScalar(0.14 + 0.86 * gEase);
+        f.pen.userData.tubeMat.color.copy(tmpColor);
+        f.pen.userData.glow.material.opacity = gEase * (0.22 + pulse * 0.5);
+        f.pen.userData.glow.visible = gEase > 0.02;
       });
-      var glowScale = 1.9 + gEase * 4.6;
+      var glowX = p.assembled ? pm.gadget.position.x : 0;
+      var glowY = p.assembled ? pm.gadget.position.y + 0.5 : 1.6;
+      var glowZ = p.assembled ? pm.gadget.position.z : 0;
+      var glowScale = p.assembled ? 0.9 + gEase * 2.5 : 1.3;
       pm.halo.scale.set(glowScale, glowScale, 1);
-      pm.halo.material.opacity = 0.26 + gEase * 0.34;
-      pm.halo.position.y = 1.45 + gEase * 0.7;
+      pm.halo.material.opacity = p.assembled ? gEase * 0.55 : 0.08;
+      pm.halo.position.set(glowX, glowY, glowZ);
       pm.core.scale.set(glowScale * 0.5, glowScale * 0.5, 1);
-      pm.core.material.opacity = 0.26 + gEase * 0.3;
-      pm.core.position.y = pm.halo.position.y;
-      pm.light.intensity = 8 + gEase * 30;
-      pm.light.position.y = 1.8 + gEase * 0.8;
-      var poolR = 1.0 + gEase * 2.3;
+      pm.core.material.opacity = p.assembled ? gEase * 0.5 : 0.06;
+      pm.core.position.set(glowX, glowY, glowZ);
+      pm.light.intensity = p.assembled ? gEase * 34 : 2.5;
+      pm.light.position.set(glowX, glowY + 0.2, glowZ);
+      var poolR = 0.9 + gEase * 1.9;
       pm.pool.scale.set(poolR, poolR, 1);
-      pm.pool.material.opacity = 0.12 + gEase * 0.26;
+      pm.pool.material.opacity = 0.04 + gEase * 0.3;
       pm.ring.material.opacity = 0.5 + Math.sin(now * 5) * 0.22 + gEase * 0.25;
     }
     // guards
@@ -2355,8 +2652,8 @@
     var portrait = aspect < 0.85;
     var snap = false;
     if ((state === "playing" || state === "paused") && camMode === "fp") {
-      // first person: eyes at head height, drag to look, gadget feathers
-      // spread around the edge of your vision when raised
+      // first person: eyes at head height, drag to look; the raised
+      // bundle twists at the top edge of your vision when switched on
       var bobY = beatBounce(now) * 0.05;
       camTargetPos.set(player.x, 1.84 + player.jumpY + bobY, player.z);
       var cp = Math.cos(lookPitch);
