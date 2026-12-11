@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-11 — Flat semicircular fan, wrist twist
+
+- The gadget matches the real thing now: a flat semicircular fan of
+  11 modified penlights in a single plane, radiating from sockets along
+  the curved edge of a half-disc base, gripped from below in one hand.
+  Not a bouquet.
+- Raised overhead it twists side to side around the wrist, flick and
+  dwell on the beat, instead of spinning around the vertical axis.
+- Assemble step, dark-in-hand, and member colors kept; oshi color sits
+  at the fan's center.
+- No vertical penlight-style handle: the half-disc base sits directly
+  in the fist, gripped from below.
+
 ## 2026-12-11 — Hand-held peacock, assemble step, plain-text preview
 
 - The peacock light is hand-held now, as it should be: 17 modified

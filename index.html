@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>光害シミュレーター — Light Pollution Simulator</title>
-<meta name="description" content="No score, no ejection. Wander a packed idol live house, assemble a hand-held bundle of modified penlights, raise it overhead and twist. 非公式ファンメイドシミュレーター。" />
+<meta name="description" content="No score, no ejection. Wander a packed idol live house, assemble a flat fan of modified penlights, raise it overhead and twist your wrist side to side. 非公式ファンメイドシミュレーター。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="光害シミュレーター — Light Pollution Simulator" />
-<meta property="og:description" content="No score, no ejection. Wander a packed idol live house, assemble a hand-held bundle of modified penlights, raise it overhead and twist. 非公式ファンメイドシミュレーター。" />
+<meta property="og:description" content="No score, no ejection. Wander a packed idol live house, assemble a flat fan of modified penlights, raise it overhead and twist your wrist side to side. 非公式ファンメイドシミュレーター。" />
 <meta property="og:url" content="https://hasunosoraschoolidol.club/kougaisim/" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="光害シミュレーター — Light Pollution Simulator" />
-<meta name="twitter:description" content="No score, no ejection. Wander a packed idol live house, assemble a hand-held bundle of modified penlights, raise it overhead and twist." />
+<meta name="twitter:description" content="No score, no ejection. Wander a packed idol live house, assemble a flat fan of modified penlights, raise it overhead and twist your wrist side to side." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
@@ -580,11 +580,11 @@
       </div>
       <div class="jp-title">光害シミュレーター</div>
       <h1>Light Pollution <span class="glow">Simulator</span></h1>
-      <p class="sub">No score, no ejection. Just you, the crowd, and a deeply illegal bundle of penlights.</p>
+      <p class="sub">No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.</p>
       <div class="rules">
-        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). It sits dark in your hand until you press <b>光害</b> — then it's up overhead, flashing and twisting. Press again to switch it off and lower it.</span></div>
+        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). It sits dark in your hand until you press <b>光害</b> — then it's up overhead, flashing while you twist your wrist side to side. Press again to switch it off and lower it.</span></div>
         <div class="rule"><span class="num">2</span><span class="ric">◎</span><span><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
-        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count, crowd density and member colors — your oshi's color themes the bundle.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count, crowd density and member colors — your oshi's color sits at the center of the fan.</span></div>
         <div class="rule"><span class="num">4</span><span class="ric">↩</span><span>Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
       </div>
       <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
@@ -1365,12 +1365,12 @@
       pivot.rotation.z = side * 0.35;
       tails.push(pivot);
     });
-    // one oshi penlight in the right hand, until the bundle replaces it
+    // one oshi penlight in the right hand, until the fan replaces it
     var handPen = penlightModel(sceneCfg.colors[selectedIdol], 1.05);
     handPen.position.set(0, -0.62, 0);
     handPen.rotation.z = Math.PI;
     body.armR.add(handPen);
-    // where the right hand is, so the bundle can sit in it while staying
+    // where the right hand is, so the fan can sit in it while staying
     // upright (a wrist bends; the tubes point up held low or raised high)
     var handAnchor = new THREE.Object3D();
     handAnchor.position.set(0, -0.62, 0);
@@ -1379,35 +1379,62 @@
     body.torso.material = body.torso.material.clone();
     var happiMat = body.torso.material;
 
-    /* THE GADGET: a hand-held peacock bundle — modified penlights taped
-       around one grip, splayed in a fixed 3D cluster. It does not fan
-       open: you hold it, raise it overhead, and twist it around the
-       vertical axis. Dark in the hand until switched on. */
+    /* THE GADGET: a flat peacock fan — 11 modified penlights in ONE
+       plane, radiating in a semicircle from the curved edge of a
+       half-disc base, gripped from below in one hand. Not a bouquet:
+       nothing splays toward or away from you. Raised overhead, you
+       twist your wrist side to side and the whole flat arc sweeps
+       with it. Dark in the hand until switched on. */
     var gadget = new THREE.Group();
     gadget.visible = false; // not assembled yet
+    gadget.rotation.order = "YXZ"; // wrist-twist yaw outside, in-plane rock inside
     g.add(gadget);
-    var grip = mesh(cylGeo(0.045, 0.052, 0.32, 12), mat("#241430", 0.5, 0.3), 0, -0.02, 0, gadget);
-    grip.castShadow = true;
-    [0.06, 0.13].forEach(function (ty) { // tape wraps binding the bundle
-      var tape = mesh(new THREE.TorusGeometry(0.058, 0.018, 8, 20), mat("#ffd23f", 0.55), 0, ty, 0, gadget);
-      tape.rotation.x = Math.PI / 2;
+    /* no handle: the hand grips the half-disc base directly from below,
+       so the flat bottom of the base sits right in the fist */
+    // half-disc base: flat side down, curved edge up, in the fan plane
+    var DISC_R = 0.3, DISC_Y = 0.05;
+    var discShape = new THREE.Shape();
+    discShape.absarc(0, 0, DISC_R, 0, Math.PI, false);
+    discShape.closePath(); // straight diameter across the bottom
+    var discGeo = new THREE.ExtrudeGeometry(discShape, {
+      depth: 0.085, bevelEnabled: true, bevelThickness: 0.012,
+      bevelSize: 0.012, bevelSegments: 1, curveSegments: 36
     });
+    discGeo.translate(0, 0, -0.0425);
+    var disc = mesh(discGeo, mat("#5a4038", 0.62, 0.12), 0, DISC_Y, 0, gadget);
+    disc.castShadow = true;
+    // rim along the curved edge, bar along the flat bottom, dark end caps
+    var rim = mesh(new THREE.TorusGeometry(DISC_R, 0.026, 10, 44, Math.PI), mat("#19121f", 0.55, 0.2), 0, DISC_Y, 0, gadget);
+    rim.castShadow = true;
+    mesh(rboxGeo(DISC_R * 2 + 0.04, 0.075, 0.115, 0.02), mat("#19121f", 0.55, 0.2), 0, DISC_Y - 0.01, 0, gadget);
+    [-1, 1].forEach(function (side) {
+      mesh(rboxGeo(0.09, 0.13, 0.13, 0.02), mat("#100b16", 0.6), side * (DISC_R - 0.01), DISC_Y - 0.01, 0, gadget);
+    });
+    // rivets through the plate, both faces
+    [-60, -30, 0, 30, 60].forEach(function (deg) {
+      var a = deg * Math.PI / 180;
+      [-1, 1].forEach(function (side) {
+        var rivet = mesh(cylGeo(0.018, 0.018, 0.014, 10), mat("#c8b8a8", 0.35, 0.7),
+          Math.sin(a) * 0.185, DISC_Y + Math.cos(a) * 0.185, side * 0.052, gadget);
+        rivet.rotation.x = Math.PI / 2;
+      });
+    });
+    // the semicircle itself: every pen at z = 0, angled only in-plane
     var feathers = [];
-    function bundlePen(azimuth, tilt, scale, idx, row) {
+    var FAN_PENS = 11;
+    for (var fi = 0; fi < FAN_PENS; fi++) {
+      var ang = (fi / (FAN_PENS - 1) - 0.5) * Math.PI * 0.944; // -85°..+85°
       var pivot = new THREE.Group();
-      pivot.position.set(0, 0.1, 0);
-      pivot.rotation.order = "YXZ";
-      pivot.rotation.y = azimuth;
-      pivot.rotation.x = tilt;
+      pivot.position.set(0, DISC_Y, 0);
+      pivot.rotation.z = -ang; // pen +y -> radial direction in the fan plane
       gadget.add(pivot);
-      var pen = penlightModel(sceneColor(idx + row * 3), scale, 0.4);
-      pen.position.y = 0.13;
+      var socket = mesh(cylGeo(0.034, 0.04, 0.1, 10), mat("#19121f", 0.55, 0.2), 0, DISC_R, 0, pivot);
+      socket.castShadow = true;
+      var pen = penlightModel(sceneColor(fi - 5), 1.12, 0.42);
+      pen.position.y = 0.26; // handle buried in the base, tube past the rim
       pivot.add(pen);
-      feathers.push({ pivot: pivot, pen: pen, row: row, phase: idx * 0.85 + row * 2.1, idx: idx });
+      feathers.push({ pivot: pivot, pen: pen, row: 0, phase: fi * 0.55, idx: fi - 5 });
     }
-    bundlePen(0, 0, 1.8, 0, 0); // center tube, straight up
-    for (var bi = 0; bi < 6; bi++) bundlePen(bi / 6 * Math.PI * 2 + 0.3, 0.34, 1.7, bi + 1, 1);
-    for (var bo = 0; bo < 10; bo++) bundlePen(bo / 10 * Math.PI * 2, 0.64, 1.55, bo + 7, 2);
     // the light pollution itself
     var halo = glowSprite("#ff9ec4", 3.2, 0.55);
     halo.position.y = 1.45;
@@ -2506,7 +2533,7 @@
       });
       for (var pk in P) P[pk].instanceMatrix.needsUpdate = true;
     }
-    // player + hand-held bundle
+    // player + hand-held fan
     if (player) {
       var p = player, pm = playerMesh;
       var speed = Math.hypot(p.vx, p.vz);
@@ -2518,8 +2545,11 @@
       var waveP = Math.sin(now * (bpm / 60) * Math.PI);
       var gt = p.gadgetT;
       var gEase = gt * gt * (3 - 2 * gt);
+      /* wrist twist: a quick flick side to side with a dwell at each
+         extreme, like screwing the fan back and forth overhead */
+      var twistS = Math.tanh(1.7 * waveP) / Math.tanh(1.7);
       /* arms by state: waving one penlight normally; both hands down
-         front while assembling; bundle held low and dark once assembled;
+         front while assembling; fan held low and dark once assembled;
          raised overhead when switched on. Poses damp toward targets so
          raising / lowering reads as one motion. */
       var armRZ, armRX, armLZ, armLX;
@@ -2527,9 +2557,10 @@
         armRZ = 0.38; armRX = 0.82 + Math.sin(now * 7) * 0.04;
         armLZ = -0.38; armLX = 0.82 + Math.cos(now * 6.3) * 0.04;
       } else if (p.assembled) {
-        // interpolate held-low -> raised overhead with the on/off ease
-        armRZ = 0.34 + (2.84 - bounce * 0.06 - 0.34) * gEase;
-        armRX = 0.28 + (0.18 + waveP * 0.08 - 0.28) * gEase;
+        // interpolate held-low -> raised overhead with the on/off ease;
+        // the raised arm sways a touch with the wrist twist
+        armRZ = 0.34 + (2.84 - bounce * 0.06 + twistS * 0.06 - 0.34) * gEase;
+        armRX = 0.28 + (0.18 - twistS * 0.05 - 0.28) * gEase;
         armLZ = -0.3 + waveP * 0.15;
         armLX = waveP * 0.2;
       } else {
@@ -2547,9 +2578,11 @@
       pm.tails.forEach(function (tail, ti) {
         tail.rotation.x = 0.35 + Math.sin(now * 7 + ti * 1.7) * 0.22 + speed * 0.03;
       });
-      /* the bundle sits in the right hand and stays upright; switched on
-         it twists back and forth around the vertical axis on the beat.
-         The splay is fixed — nothing fans open. */
+      /* the flat fan sits in the right hand, its plane facing the stage
+         and the venue camera. Switched on and raised, the wrist twists
+         side to side around the forearm — near-vertical through the
+         base in the fist — so the arc yaws ±~55° and rocks a little in its own
+         plane, sweeping left-right instead of spinning like a bouquet. */
       pm.handPen.visible = !p.assembled && !p.assembling;
       pm.gadget.visible = !!p.assembled;
       if (p.assembled) {
@@ -2559,30 +2592,31 @@
         pm.gadget.position.copy(projV);
         pm.gadget.rotation.set(
           -0.14 * (1 - gEase),
-          waveP * 2.05 * gEase, // the twist
-          0.06 * (1 - gEase)
+          twistS * 0.96 * gEase, // the wrist twist
+          0.05 * (1 - gEase) + twistS * 0.15 * gEase // in-plane rock
         );
       }
       pm.feathers.forEach(function (f) {
         var pulse = 0.5 + 0.5 * Math.sin(now * 11 + f.phase * 1.9);
         // held in hand before turning on: dark tubes, no glow at all
-        f.pen.userData.tubeMat.emissiveIntensity = gEase * (1.0 + pulse * 1.9);
+        f.pen.userData.tubeMat.emissiveIntensity = gEase * (0.9 + pulse * 1.4);
         tmpColor.set(f.pen.userData.colorHex).multiplyScalar(0.14 + 0.86 * gEase);
         f.pen.userData.tubeMat.color.copy(tmpColor);
-        f.pen.userData.glow.material.opacity = gEase * (0.22 + pulse * 0.5);
+        // kept low so the flat semicircle of distinct tubes still reads
+        f.pen.userData.glow.material.opacity = gEase * (0.1 + pulse * 0.28);
         f.pen.userData.glow.visible = gEase > 0.02;
       });
       var glowX = p.assembled ? pm.gadget.position.x : 0;
       var glowY = p.assembled ? pm.gadget.position.y + 0.5 : 1.6;
       var glowZ = p.assembled ? pm.gadget.position.z : 0;
-      var glowScale = p.assembled ? 0.9 + gEase * 2.5 : 1.3;
+      var glowScale = p.assembled ? 0.8 + gEase * 1.7 : 1.3;
       pm.halo.scale.set(glowScale, glowScale, 1);
-      pm.halo.material.opacity = p.assembled ? gEase * 0.55 : 0.08;
+      pm.halo.material.opacity = p.assembled ? gEase * 0.32 : 0.08;
       pm.halo.position.set(glowX, glowY, glowZ);
       pm.core.scale.set(glowScale * 0.5, glowScale * 0.5, 1);
-      pm.core.material.opacity = p.assembled ? gEase * 0.5 : 0.06;
+      pm.core.material.opacity = p.assembled ? gEase * 0.3 : 0.06;
       pm.core.position.set(glowX, glowY, glowZ);
-      pm.light.intensity = p.assembled ? gEase * 34 : 2.5;
+      pm.light.intensity = p.assembled ? gEase * 26 : 2.5;
       pm.light.position.set(glowX, glowY + 0.2, glowZ);
       var poolR = 0.9 + gEase * 1.9;
       pm.pool.scale.set(poolR, poolR, 1);
@@ -2653,7 +2687,7 @@
     var snap = false;
     if ((state === "playing" || state === "paused") && camMode === "fp") {
       // first person: eyes at head height, drag to look; the raised
-      // bundle twists at the top edge of your vision when switched on
+      // fan twists at the top edge of your vision when switched on
       var bobY = beatBounce(now) * 0.05;
       camTargetPos.set(player.x, 1.84 + player.jumpY + bobY, player.z);
       var cp = Math.cos(lookPitch);
