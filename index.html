@@ -1,0 +1,1971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Light Pollution Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    margin: 0; background: #07080c; color: #f2f3f7; overflow: hidden;
+    font-family: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    user-select: none; -webkit-user-select: none; touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  #wrap { position: fixed; inset: 0; bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+    display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
+    pointer-events: none;
+  }
+  .stat {
+    background: rgba(13,15,22,.82); border: 1px solid #262a38; border-radius: 10px;
+    padding: 5px 11px 6px; min-width: 74px;
+  }
+  .stat .label { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #9aa1b5; }
+  .stat .value { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 20px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat .value small { font-size: 11px; color: #9aa1b5; font-weight: 700; }
+  #stat-lumens .value { color: #ffd23f; }
+  #stat-pens .value { color: #ff6fa5; }
+  #hud-right { margin-left: auto; display: flex; gap: 8px; align-items: flex-start; }
+  #strikes { display: flex; gap: 4px; padding-top: 3px; }
+  #strikes span {
+    width: 22px; height: 22px; border-radius: 6px; border: 1px solid #3a3f52;
+    display: grid; place-items: center; font-size: 12px; font-weight: 900; color: #565d75;
+    background: rgba(13,15,22,.82);
+  }
+  #strikes span.hit { background: #e5323e; border-color: #e5323e; color: #fff; }
+  .icon-btn {
+    pointer-events: auto; width: 44px; height: 44px; border-radius: 10px; cursor: pointer;
+    background: rgba(13,15,22,.82); border: 1px solid #262a38; color: #f2f3f7;
+    font-size: 17px; display: grid; place-items: center; font-family: inherit;
+  }
+  .icon-btn:active { background: #1d2130; }
+
+  #songbar {
+    position: absolute; top: 74px; left: 50%; transform: translateX(-50%); z-index: 5;
+    background: rgba(13,15,22,.82); border: 1px solid #262a38; border-radius: 999px;
+    padding: 3px 14px; font-size: 12px; font-weight: 700; color: #c6cbdb; pointer-events: none;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  #songbar b { color: #35d3ff; }
+  #spot-tag {
+    position: absolute; top: 106px; left: 50%; transform: translateX(-50%); z-index: 5;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 15px;
+    color: #ffd23f; pointer-events: none; opacity: 0; transition: opacity .15s;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8); white-space: nowrap;
+  }
+  #spot-tag.on { opacity: 1; }
+
+  /* ---------- touch buttons ---------- */
+  #touch-btns {
+    position: absolute; right: 16px; bottom: 20px; z-index: 6;
+    display: none; flex-direction: column; gap: 12px; align-items: flex-end;
+  }
+  body.touch.playing #touch-btns { display: flex; }
+  .act-btn {
+    width: 80px; height: 80px; border-radius: 50%; cursor: pointer;
+    border: 2px solid #3a3f52; background: rgba(18,20,30,.78); color: #f2f3f7;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 14px;
+    display: grid; place-items: center; text-align: center; line-height: 1.2; padding: 4px;
+    position: relative; overflow: hidden; touch-action: none;
+  }
+  .act-btn small { display: block; font-size: 9px; color: #9aa1b5; font-weight: 700; letter-spacing: .08em; }
+  .act-btn:active { background: #2c3350; transform: scale(.96); }
+  .act-btn .cd { position: absolute; left: 0; bottom: 0; height: 5px; background: #35d3ff; width: 100%; }
+  #btn-dash { border-color: #35d3ff; }
+  #btn-drop { width: 66px; height: 66px; border-color: #ff6fa5; font-size: 12px; margin-right: 34px; }
+
+  /* left-thumb joystick affordance (the stick itself floats to the thumb) */
+  #joy-hint {
+    position: absolute; left: 22px; bottom: 24px; z-index: 6; pointer-events: none;
+    width: 104px; height: 104px; border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,.28); background: rgba(18,20,30,.35);
+    display: none; place-items: center; text-align: center;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 12px;
+    color: rgba(255,255,255,.55); line-height: 1.35; transition: opacity .25s;
+  }
+  #joy-hint small { display: block; font-size: 9px; letter-spacing: .1em; color: rgba(255,255,255,.4); }
+  body.touch.playing #joy-hint { display: grid; }
+  body.touch.joy-used #joy-hint { opacity: .28; }
+
+  #hint {
+    position: absolute; left: 14px; bottom: 16px; z-index: 5; pointer-events: none;
+    font-size: 11px; color: #7c8399; font-weight: 700; line-height: 1.7;
+    background: rgba(13,15,22,.6); border-radius: 8px; padding: 4px 10px;
+  }
+  #hint b { color: #c6cbdb; }
+  body.touch #hint { display: none; }
+  .keys-touch { display: none; }
+  body.touch .keys-touch { display: block; }
+  body.touch .keys-kb { display: none; }
+  @media (max-width: 560px) {
+    #hud { padding: 8px 8px; gap: 6px; }
+    .stat { min-width: 58px; padding: 4px 8px 5px; border-radius: 8px; }
+    .stat .label { font-size: 9px; }
+    .stat .value { font-size: 16px; }
+    #stat-time { display: none; }
+    #hud-right { gap: 6px; }
+    #strikes span { width: 18px; height: 18px; font-size: 11px; border-radius: 5px; }
+    .icon-btn { width: 38px; height: 38px; font-size: 15px; border-radius: 8px; }
+    #songbar { top: 58px; font-size: 11px; padding: 2px 11px; }
+    #spot-tag { top: 86px; font-size: 13px; }
+    .panel { padding: 18px 18px 16px; border-radius: 16px; }
+    .panel .jp { font-size: 11px; }
+    .panel h1 { font-size: 32px; }
+    .panel .sub { font-size: 13px; margin-bottom: 13px; }
+    .rules { gap: 7px; margin-bottom: 15px; }
+    .rules div { font-size: 13px; line-height: 1.4; }
+    .big-btn { font-size: 17px; padding: 13px 34px; width: 100%; }
+    .keys { margin-top: 11px; font-size: 12px; line-height: 1.65; }
+  }
+  /* short landscape phones: keep the whole panel on screen */
+  @media (max-height: 500px) {
+    .overlay { padding: 10px; }
+    .panel { padding: 14px 20px 12px; }
+    .panel h1 { font-size: 26px; }
+    .panel h1 br { display: none; }
+    .panel .sub { margin-bottom: 10px; }
+    .rules { grid-template-columns: 1fr 1fr; max-width: 640px; gap: 6px 18px; margin-bottom: 12px; }
+    .rules div { font-size: 12.5px; }
+    .panel { width: min(680px, 100%); }
+    .keys { margin-top: 8px; }
+  }
+
+  /* ---------- your song (YouTube) ---------- */
+  .yt-box {
+    margin: 0 auto 16px; max-width: 420px; text-align: left;
+    background: #141726; border: 1px solid #262a38; border-radius: 12px;
+    padding: 11px 12px 10px;
+  }
+  .yt-box label { display: block; font-size: 12.5px; font-weight: 900; color: #f2f3f7; margin-bottom: 2px; }
+  .yt-box label span { color: #ff6fa5; }
+  .yt-box p { margin: 0 0 8px; font-size: 11.5px; color: #9aa1b5; font-weight: 700; line-height: 1.45; }
+  .yt-row { display: flex; gap: 7px; }
+  .yt-input {
+    flex: 1; min-width: 0; height: 42px; border-radius: 9px;
+    border: 1px solid #2b3044; background: #0d0f18; color: #f2f3f7;
+    padding: 0 11px; font-size: 16px; font-family: inherit; outline: none;
+    user-select: text; -webkit-user-select: text; touch-action: auto;
+  }
+  .yt-input:focus { border-color: #ff4d8d; }
+  .yt-input::placeholder { color: #565d75; font-size: 13px; }
+  .yt-load {
+    flex: none; height: 42px; padding: 0 16px; border-radius: 9px; cursor: pointer;
+    border: 1px solid #ff4d8d; background: rgba(255,77,141,.14); color: #ff8fb8;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 14px;
+  }
+  .yt-load:active { background: rgba(255,77,141,.32); }
+  .yt-status { margin-top: 7px; font-size: 11.5px; font-weight: 700; color: #7c8399; line-height: 1.45; display: none; }
+  .yt-status.on { display: block; }
+  .yt-status.err { color: #ff8a92; }
+  .yt-status.ok { color: #35d3ff; }
+
+  #yt-dock {
+    position: absolute; right: 14px; bottom: 14px; width: 248px; z-index: 12;
+    background: #10121b; border: 1px solid #2b3044; border-radius: 12px;
+    overflow: hidden; display: none; box-shadow: 0 10px 32px rgba(0,0,0,.55);
+  }
+  #yt-dock.on { display: block; }
+  #yt-dock.large { width: min(430px, 86vw); }
+  body.touch #yt-dock { top: 104px; bottom: auto; right: 10px; width: 178px; }
+  body.touch #yt-dock.large { width: min(320px, 84vw); }
+  #yt-head {
+    display: flex; align-items: center; gap: 6px; height: 30px;
+    padding: 0 5px 0 10px; background: #141726; cursor: grab; touch-action: none;
+  }
+  #yt-head:active { cursor: grabbing; }
+  #yt-head .yt-note { color: #ff6fa5; font-weight: 900; font-size: 12px; flex: none; }
+  #yt-title {
+    flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; color: #c6cbdb;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .yt-head-btn {
+    flex: none; width: 24px; height: 24px; padding: 0; border-radius: 6px; cursor: pointer;
+    border: 1px solid #2b3044; background: #1b1f2e; color: #c6cbdb;
+    font-size: 12px; font-family: inherit; display: grid; place-items: center;
+  }
+  .yt-head-btn:active { background: #2c3350; }
+  #yt-holder { aspect-ratio: 16 / 9; background: #000; }
+  #yt-holder iframe { width: 100%; height: 100%; border: 0; display: block; }
+  @media (max-width: 560px) {
+    .yt-box { margin-bottom: 13px; padding: 10px; }
+    .yt-load { padding: 0 12px; }
+  }
+  @media (max-height: 500px) {
+    .yt-box { margin-bottom: 10px; }
+    .yt-box p { display: none; }
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+    background: rgba(5,6,10,.72); padding: 18px;
+  }
+  .overlay.hidden { display: none; }
+  .panel {
+    width: min(520px, 100%); background: #10121b; border: 1px solid #2b3044;
+    border-radius: 18px; padding: 26px 26px 22px; text-align: center;
+    max-height: 100%; overflow-y: auto; touch-action: pan-y;
+  }
+  .panel .jp { font-size: 13px; font-weight: 900; letter-spacing: .35em; color: #ff6fa5; }
+  .panel h1 {
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800;
+    font-size: clamp(30px, 7vw, 44px); line-height: 1.12; margin: 6px 0 4px;
+  }
+  .panel h1 .glow { color: #ffd23f; }
+  .panel .sub { color: #9aa1b5; font-size: 14px; font-weight: 700; margin: 0 0 18px; }
+  .rules { text-align: left; margin: 0 auto 20px; max-width: 420px; display: grid; gap: 9px; }
+  .rules div { display: flex; gap: 10px; font-size: 14px; line-height: 1.45; color: #d7dbe8; font-weight: 500; }
+  .rules .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; }
+  .rules b { color: #fff; }
+  .big-btn {
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 19px;
+    background: #ff4d8d; color: #fff; border: none; border-radius: 999px;
+    padding: 14px 44px; cursor: pointer; min-height: 54px;
+  }
+  .big-btn:hover { background: #ff639c; }
+  .big-btn:active { transform: translateY(1px); }
+  .keys { margin-top: 14px; font-size: 12px; color: #7c8399; font-weight: 700; line-height: 1.8; }
+  .keys b { color: #c6cbdb; background: #1b1f2e; border: 1px solid #2b3044; border-radius: 5px; padding: 1px 6px; }
+  .final-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 20px; }
+  .final-stats div { background: #161927; border: 1px solid #262a38; border-radius: 12px; padding: 10px 4px; }
+  .final-stats .v { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .final-stats .k { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: #9aa1b5; }
+  #verdict { font-size: 15px; font-weight: 700; color: #ffd23f; margin: 0; }
+  #best-line { font-size: 12px; color: #7c8399; font-weight: 700; margin-top: 12px; }
+
+  /* ---------- masai-line restyle: glass over a blurred live house ---------- */
+  .stat, .icon-btn, #songbar, #hint, #strikes span {
+    background: rgba(26,14,34,.62); border-color: rgba(255,255,255,.14);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .stat { border-radius: 12px; }
+  #stat-lumens .value { color: #ffd23f; }
+  #songbar b { color: #2ee6e6; }
+  .act-btn {
+    background: rgba(26,14,34,.6); border-color: rgba(255,255,255,.35);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #btn-dash { border-color: #2ee6e6; }
+  #btn-drop { border-color: #ff4d8d; }
+  .act-btn .cd { background: #2ee6e6; }
+  #joy-hint { border-color: rgba(255,255,255,.35); background: rgba(26,14,34,.35); }
+  .overlay {
+    background: rgba(10,5,16,.42);
+    backdrop-filter: blur(13px) saturate(1.25);
+    -webkit-backdrop-filter: blur(13px) saturate(1.25);
+  }
+  .panel {
+    background: rgba(28,15,38,.74); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.55);
+    padding: 28px 26px 24px;
+  }
+  .pictogram { display: grid; place-items: center; margin-bottom: 8px; }
+  .jp-title {
+    font-family: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
+    font-size: clamp(26px, 6.4vw, 38px); line-height: 1.15; letter-spacing: .02em;
+    color: #fff; text-shadow: 0 0 24px rgba(255,77,141,.45);
+  }
+  .panel h1 { font-size: clamp(15px, 3.6vw, 19px); letter-spacing: .14em; text-transform: uppercase; color: #e8dff2; margin: 7px 0 2px; }
+  .panel h1 .glow { color: #ffd23f; }
+  .panel .sub { color: #c9bcd9; margin-bottom: 16px; }
+  .rules { gap: 8px; max-width: 440px; margin-bottom: 12px; }
+  .rules .rule {
+    display: flex; align-items: center; gap: 11px;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.13);
+    border-radius: 12px; padding: 10px 13px; font-size: 13.5px; line-height: 1.45;
+  }
+  .rules .num { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; color: #a793bd; font-size: 13px; flex: none; }
+  .rules .ric { color: #2ee6e6; font-size: 17px; flex: none; width: 20px; text-align: center; }
+  .yt-box {
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.13);
+    border-radius: 12px; max-width: 440px;
+  }
+  .yt-box label span { color: #2ee6e6; }
+  .yt-input { background: rgba(10,6,16,.65); border-color: rgba(255,255,255,.18); }
+  .yt-input:focus { border-color: #ff4d8d; }
+  .yt-load { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #f2eaf8; border-radius: 10px; }
+  .yt-status.ok { color: #2ee6e6; }
+  .big-btn {
+    width: 100%; max-width: 440px; border-radius: 12px; padding: 15px 30px;
+    background: #ff3d7f; box-shadow: 0 8px 28px rgba(255,61,127,.35);
+  }
+  .big-btn:hover { background: #ff528d; }
+  .keys b { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); }
+  .final-stats div { background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.13); }
+  #yt-dock { background: rgba(24,13,34,.9); border-color: rgba(255,255,255,.16); }
+  #yt-head { background: rgba(255,255,255,.05); }
+  @media (max-width: 560px) {
+    .panel { padding: 20px 16px 18px; }
+    .panel h1 { font-size: 14px; }
+    .rules .rule { font-size: 12.5px; padding: 8px 10px; gap: 8px; }
+  }
+  @media (max-height: 500px) {
+    .pictogram { display: none; }
+    .jp-title { font-size: 24px; }
+    .rules { grid-template-columns: 1fr 1fr; max-width: 660px; }
+  }
+
+  /* ---------- edit scene ---------- */
+  .ghost-btn {
+    width: 100%; max-width: 440px; border-radius: 12px; padding: 13px 30px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.28);
+    color: #f2eaf8; cursor: pointer; min-height: 50px;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
+  }
+  .ghost-btn:active { background: rgba(255,255,255,.14); }
+  .scene-summary { font-size: 12px; font-weight: 700; color: #a793bd; margin: 8px 0 14px; }
+  #pause-screen .scene-summary { margin-bottom: 0; }
+  /* bottom sheet, no blur: the stage stays visible as a live preview */
+  #edit-screen {
+    background: rgba(10,5,16,.18); backdrop-filter: none; -webkit-backdrop-filter: none;
+    place-items: end center; padding: 12px;
+  }
+  #edit-screen .panel {
+    width: min(560px, 100%); max-height: 76dvh; text-align: left;
+    padding: 18px 20px 16px;
+  }
+  .edit-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .edit-jp { font-size: 11px; font-weight: 900; letter-spacing: .3em; color: #ff6fa5; }
+  .edit-title { font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 21px; line-height: 1.2; }
+  .done-btn {
+    margin-left: auto; flex: none; border: none; cursor: pointer;
+    background: #ff3d7f; color: #fff; border-radius: 999px; padding: 10px 20px;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 14px; min-height: 42px;
+  }
+  .done-btn:active { transform: translateY(1px); }
+  #edit-screen .yt-box { max-width: none; margin: 0 0 14px; }
+  .edit-sec { margin-bottom: 14px; }
+  .edit-sec:last-child { margin-bottom: 2px; }
+  .edit-label { font-size: 13px; font-weight: 900; margin-bottom: 8px; }
+  .edit-label span { color: #a793bd; font-weight: 700; font-size: 11.5px; margin-left: 6px; }
+  .count-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .count-btn {
+    height: 44px; border-radius: 10px; cursor: pointer;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+    color: #e8dff2; font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
+  }
+  .count-btn.on { background: #ff3d7f; border-color: #ff3d7f; color: #fff; }
+  .idol-slots { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 12px; }
+  .idol-slot {
+    width: 48px; height: 48px; border-radius: 50%; cursor: pointer; border: none;
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
+    display: grid; place-items: center; padding: 0;
+  }
+  .idol-slot.on { box-shadow: 0 0 0 3px rgba(28,15,38,.9), 0 0 0 6px #fff; }
+  .palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .swatch { height: 40px; border-radius: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,.18); padding: 0; }
+  .swatch.on { box-shadow: 0 0 0 2px rgba(28,15,38,.9), 0 0 0 4.5px #fff; }
+  .custom-row { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
+  .custom-row label { font-size: 12.5px; font-weight: 900; }
+  .custom-row label span { color: #a793bd; font-weight: 700; font-size: 11.5px; margin-left: 4px; }
+  #custom-color {
+    width: 64px; height: 40px; padding: 0; border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px; background: transparent; cursor: pointer;
+  }
+  #custom-color::-webkit-color-swatch-wrapper { padding: 3px; }
+  #custom-color::-webkit-color-swatch { border: none; border-radius: 7px; }
+  #custom-color::-moz-color-swatch { border: none; border-radius: 7px; }
+  @media (max-width: 560px) {
+    #edit-screen { padding: 8px; }
+    #edit-screen .panel { padding: 15px 15px 13px; }
+    .idol-slot { width: 44px; height: 44px; }
+    .count-btn { height: 42px; font-size: 15px; }
+  }
+  @media (max-height: 500px) {
+    #edit-screen { place-items: end; }
+    #edit-screen .panel { width: min(500px, 62vw); max-height: calc(100dvh - 16px); }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="stat" id="stat-lumens"><div class="label">LUMENS</div><div class="value" id="v-lumens">0</div></div>
+    <div class="stat" id="stat-pens"><div class="label">ペンライト</div><div class="value" id="v-pens">2 <small>本</small></div></div>
+    <div class="stat" id="stat-time"><div class="label">TIME</div><div class="value" id="v-time">0:00</div></div>
+    <div id="hud-right">
+      <div id="strikes" title="Warnings"><span>!</span><span>!</span><span>!</span></div>
+      <button class="icon-btn" id="btn-mute" aria-label="Toggle sound">♪</button>
+      <button class="icon-btn" id="btn-pause" aria-label="Pause">❚❚</button>
+    </div>
+  </div>
+  <div id="songbar"><b id="v-song">1曲目</b> · BPM <span id="v-bpm">128</span> · 警備 <span id="v-guards">2</span>人</div>
+  <div id="spot-tag">スポットライト中 ×2 — 目立ってる！</div>
+
+  <div id="hint"><b>WASD / ←↑↓→</b> move · <b>Shift</b> dash · <b>Q</b> drop a penlight as bait</div>
+
+  <div id="joy-hint"><span>移動<small>DRAG</small></span></div>
+  <div id="touch-btns">
+    <button class="act-btn" id="btn-drop">落とす<small>BAIT</small></button>
+    <button class="act-btn" id="btn-dash">ダッシュ<small>DASH</small><span class="cd" id="dash-cd"></span></button>
+  </div>
+
+  <div id="yt-dock" aria-label="YouTube player">
+    <div id="yt-head" title="Drag to move">
+      <span class="yt-note">♪</span>
+      <div id="yt-title">YouTube</div>
+      <button class="yt-head-btn" id="yt-size" type="button" aria-label="Toggle player size" title="Player size">⤢</button>
+      <button class="yt-head-btn" id="yt-close" type="button" aria-label="Remove song" title="Remove song">✕</button>
+    </div>
+    <div id="yt-holder"></div>
+  </div>
+
+  <div class="overlay" id="start-screen">
+    <div class="panel">
+      <div class="pictogram" aria-hidden="true">
+        <svg width="54" height="54" viewBox="0 0 54 54" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="24" cy="10" r="4.6" fill="#fff" stroke="none"/>
+          <path d="M24 16 L22 30 M22 30 L15 44 M22 30 L29 40 L28 46"/>
+          <path d="M23 20 L13 12 M23 20 L35 13"/>
+          <path d="M13 12 L8 4" stroke="#2ee6e6" stroke-width="4.4"/>
+          <path d="M35 13 L43 5" stroke="#ff4d8d" stroke-width="4.4"/>
+        </svg>
+      </div>
+      <div class="jp-title">光害シミュレーター</div>
+      <h1>Light Pollution <span class="glow">Simulator</span></h1>
+      <p class="sub">You are the 光害 guy. Security has noticed.</p>
+      <div class="rules">
+        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Grab penlights off the floor. <b>More light = more lumens</b> — and a bigger glow for security to spot.</span></div>
+        <div class="rule"><span class="num">2</span><span class="ric">◎</span><span>Stand in a <b>spotlight</b> to double your lumens. Yes, they can all see you. That's the point.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">!</span><span>Caught = <b>half your penlights confiscated</b>. Three warnings and you're 退場.</span></div>
+        <div class="rule"><span class="num">4</span><span class="ric">↩</span><span><b>Drop a penlight</b> as bait, dash to break line of sight, hide in the crowd to dim down.</span></div>
+      </div>
+      <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
+      <div class="scene-summary"></div>
+      <button class="big-btn" id="btn-start">入場する — Start</button>
+      <div class="keys"><span class="keys-kb"><b>WASD</b> move &nbsp;<b>Shift / Space</b> dash &nbsp;<b>Q</b> drop bait</span><span class="keys-touch">Left thumb drags to move.<br>Right thumb: <b>ダッシュ</b> to dash, <b>落とす</b> to drop bait.</span></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="over-screen">
+    <div class="panel">
+      <div class="jp" style="color:#e5323e">退 場</div>
+      <h1>Ejected.</h1>
+      <p class="sub">「お客様、ちょっとこちらへ…」</p>
+      <p id="verdict"></p>
+      <div class="final-stats">
+        <div><div class="v" id="f-lumens">0</div><div class="k">LUMENS</div></div>
+        <div><div class="v" id="f-peak">0</div><div class="k">PEAK 本</div></div>
+        <div><div class="v" id="f-time">0:00</div><div class="k">SURVIVED</div></div>
+      </div>
+      <button class="big-btn" id="btn-retry">再入場 — Run it back</button>
+      <div id="best-line"></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="pause-screen">
+    <div class="panel">
+      <div class="jp">休 憩</div>
+      <h1>Paused</h1>
+      <p class="sub">MC中。水分補給どうぞ。</p>
+      <button class="big-btn" id="btn-resume">Resume</button>
+      <button class="ghost-btn" id="btn-edit-pause" type="button" style="margin-top:12px">✎ シーン編集 — Edit scene</button>
+      <div class="scene-summary"></div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="edit-screen">
+    <div class="panel">
+      <div class="edit-head">
+        <div>
+          <div class="edit-jp">シーン編集</div>
+          <div class="edit-title">Edit scene</div>
+        </div>
+        <button class="done-btn" id="btn-edit-done" type="button">完了 Done</button>
+      </div>
+      <div class="yt-box">
+        <label for="yt-input-edit"><span>♪</span> 曲 — your song</label>
+        <p>Paste a YouTube link — it plays in the corner while you run, from the top when you enter. Some videos block embedding; if it won't play, try another upload.</p>
+        <div class="yt-row">
+          <input class="yt-input" id="yt-input-edit" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="youtube.com/watch?v=…" aria-label="YouTube link">
+          <button class="yt-load" type="button">Load</button>
+        </div>
+        <div class="yt-status" role="status"></div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label">アイドル人数<span>Idols</span></div>
+        <div class="count-row" id="count-row"><button class="count-btn" type="button" data-count="1" aria-label="1 idols">1</button><button class="count-btn" type="button" data-count="2" aria-label="2 idols">2</button><button class="count-btn" type="button" data-count="3" aria-label="3 idols">3</button><button class="count-btn" type="button" data-count="4" aria-label="4 idols">4</button><button class="count-btn" type="button" data-count="5" aria-label="5 idols">5</button><button class="count-btn" type="button" data-count="6" aria-label="6 idols">6</button><button class="count-btn" type="button" data-count="7" aria-label="7 idols">7</button><button class="count-btn" type="button" data-count="8" aria-label="8 idols">8</button></div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label">メンバーカラー<span>Member colors</span></div>
+        <div class="idol-slots" id="idol-slots"></div>
+        <div class="palette" id="palette">
+          <button class="swatch" type="button" data-color="#e5323e" style="background:#e5323e" aria-label="赤 red" title="赤 red"></button>
+          <button class="swatch" type="button" data-color="#ff4d8d" style="background:#ff4d8d" aria-label="ピンク pink" title="ピンク pink"></button>
+          <button class="swatch" type="button" data-color="#ff8a3d" style="background:#ff8a3d" aria-label="オレンジ orange" title="オレンジ orange"></button>
+          <button class="swatch" type="button" data-color="#ffd23f" style="background:#ffd23f" aria-label="黄 yellow" title="黄 yellow"></button>
+          <button class="swatch" type="button" data-color="#7dff5e" style="background:#7dff5e" aria-label="緑 green" title="緑 green"></button>
+          <button class="swatch" type="button" data-color="#4dffc3" style="background:#4dffc3" aria-label="ミント mint" title="ミント mint"></button>
+          <button class="swatch" type="button" data-color="#35d3ff" style="background:#35d3ff" aria-label="水色 cyan" title="水色 cyan"></button>
+          <button class="swatch" type="button" data-color="#3d6bff" style="background:#3d6bff" aria-label="青 blue" title="青 blue"></button>
+          <button class="swatch" type="button" data-color="#b26bff" style="background:#b26bff" aria-label="紫 purple" title="紫 purple"></button>
+          <button class="swatch" type="button" data-color="#e35eff" style="background:#e35eff" aria-label="マゼンタ magenta" title="マゼンタ magenta"></button>
+          <button class="swatch" type="button" data-color="#ffffff" style="background:#ffffff" aria-label="白 white" title="白 white"></button>
+          <button class="swatch" type="button" data-color="#c0c8d8" style="background:#c0c8d8" aria-label="銀 silver" title="銀 silver"></button>
+        </div>
+        <div class="custom-row">
+          <label for="custom-color">カスタム<span>Custom</span></label>
+          <input type="color" id="custom-color" value="#ff4d8d" aria-label="Custom member color">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+  var STAGE_H = 64;
+  // Arena scale: speeds and detection radii are tuned for a desktop-sized
+  // floor. On a phone the same pixels cover half the screen, so shrink the
+  // gameplay distances with the smaller screen dimension (desktop = 1).
+  var U = 1;
+  var isTouch = false;
+  function markTouch() {
+    if (isTouch) return;
+    isTouch = true;
+    document.body.classList.add("touch");
+  }
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) markTouch();
+  window.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch" || e.pointerType === "pen") markTouch();
+  }, true);
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    var r = canvas.parentElement.getBoundingClientRect();
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    STAGE_H = Math.max(46, Math.min(76, H * 0.11));
+    U = Math.max(0.58, Math.min(1, Math.min(W, H) / 620));
+    buildCrowd();
+    clampYtDock();
+    // keep everything on the floor after a rotation / chrome resize
+    if (typeof player !== "undefined" && player) {
+      player.x = clamp(player.x, 20, W - 20);
+      player.y = clamp(player.y, STAGE_H + 22, H - 20);
+      guards.forEach(function (g) {
+        g.x = clamp(g.x, 18, W - 18); g.y = clamp(g.y, STAGE_H + 20, H - 18);
+        g.tx = clamp(g.tx, 40, W - 40); g.ty = clamp(g.ty, STAGE_H + 40, H - 40);
+      });
+      pickups.forEach(function (p) {
+        p.x = clamp(p.x, 24, W - 24); p.y = clamp(p.y, STAGE_H + 30, H - 24);
+      });
+      crowd.forEach(function (c) {
+        c.x = clamp(c.x, 18, W - 18); c.y = clamp(c.y, STAGE_H + 30, H - 18);
+      });
+    }
+  }
+
+  var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
+  /* the scene being edited: idol count + member colors (all 8 slots are
+     kept, so shrinking then regrowing the group restores their colors) */
+  var scene = { count: 5, colors: PEN_COLORS.slice() };
+  var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
+  function sceneColor(i) { return scene.colors[i % scene.count]; }
+  var GUARD_LINES = ["光害です！", "ペンライト下げて！", "ちょっと待って！", "明るすぎます！", "お客様！", "まぶしい！"];
+  var rnd = function (a, b) { return a + Math.random() * (b - a); };
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  var dist2 = function (ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+
+  /* ---------------- audio (tiny synth) ---------------- */
+  var AC = null, muted = false;
+  function audio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC;
+  }
+  function beep(freq, dur, type, vol, slideTo) {
+    if (muted) return;
+    var ac = audio(); if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur + 0.02);
+  }
+  function kick() { beep(120, 0.12, "sine", 0.05, 45); }
+
+  /* ---------------- state ---------------- */
+  var state = "menu"; // menu | playing | paused | over
+  var player, guards, pickups, crowd, particles, floaters, spots;
+  var lumens, peak, elapsed, strikes, song, bpm, beatT, beatCount;
+  var spawnT, guardT, shake, flashRed, best = 0, crowdTarget = 0;
+
+  function buildCrowd() {
+    if (!W) return;
+    var target = Math.round(clamp((W * H) / 15000, 28, 64));
+    if (!crowd) crowd = [];
+    while (crowd.length < target) {
+      var ci = (Math.random() * 8) | 0;
+      crowd.push({
+        x: rnd(24, W - 24), y: rnd(STAGE_H + 40, H - 30),
+        vx: 0, vy: 0, r: rnd(9, 12),
+        color: scene.colors[ci % scene.count], colorIdx: ci,
+        phase: rnd(0, Math.PI * 2), shirt: ["#232636", "#2a2438", "#1f2b33", "#33262b", "#26302a"][(Math.random() * 5) | 0],
+        tx: 0, ty: 0, retarget: rnd(0, 4)
+      });
+    }
+    if (crowd.length > target) crowd.length = target;
+    crowdTarget = target;
+  }
+
+  function reset() {
+    player = {
+      x: W / 2, y: H * 0.62, vx: 0, vy: 0, r: 14, face: -Math.PI / 2,
+      pens: 2, dashT: 0, dashCd: 0, invuln: 0, dropCd: 0, inSpot: false, crowdCover: 0
+    };
+    guards = []; pickups = []; particles = []; floaters = [];
+    lumens = 0; peak = 2; elapsed = 0; strikes = 0; song = 1; bpm = 128;
+    beatT = 0; beatCount = 0; spawnT = 0.4; guardT = 34; shake = 0; flashRed = 0;
+    spots = [
+      { x: W * 0.3, y: H * 0.45, r: 74, phase: 0 },
+      { x: W * 0.72, y: H * 0.6, r: 74, phase: 2.4 }
+    ];
+    addGuard(); addGuard();
+    for (var i = 0; i < 4; i++) spawnPickup();
+    buildCrowd();
+    updateHUD(true);
+  }
+
+  function addGuard() {
+    var side = Math.random() < 0.5 ? -30 : W + 30;
+    guards.push({
+      x: side, y: rnd(STAGE_H + 60, H - 60), vx: 0, vy: 0, r: 14,
+      face: side < 0 ? 0 : Math.PI, mode: "patrol",
+      tx: rnd(60, W - 60), ty: rnd(STAGE_H + 60, H - 60),
+      stun: 0, loseT: 0, bait: null, nearCd: 0, line: "", lineT: 0, step: rnd(0, 6)
+    });
+  }
+
+  function spawnPickup(x, y, bait) {
+    if (x == null) {
+      x = rnd(36, W - 36);
+      y = rnd(STAGE_H + 54, H - 44);
+      // keep floor penlights out from under the thumbs / touch buttons
+      if (isTouch && y > H - 190 && (x < 170 || x > W - 170)) y = H - 190 - rnd(0, 60);
+    }
+    pickups.push({
+      x: x,
+      y: y,
+      color: sceneColor((Math.random() * scene.count) | 0),
+      phase: rnd(0, Math.PI * 2), armT: bait ? 0.9 : 0, bait: !!bait, life: bait ? 7 : 999
+    });
+  }
+
+  function burst(x, y, color, n, speed) {
+    for (var i = 0; i < n; i++) {
+      var a = rnd(0, Math.PI * 2), s = rnd(speed * 0.3, speed);
+      particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.3, 0.7), t: 0, color: color, r: rnd(1.5, 3.5) });
+    }
+  }
+  function floater(x, y, text, color, size) {
+    floaters.push({ x: x, y: y, text: text, color: color || "#fff", size: size || 15, t: 0, life: 1.15 });
+  }
+
+  /* ---------------- input ---------------- */
+  var keys = {};
+  var joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+  window.addEventListener("keydown", function (e) {
+    // typing a YouTube link is not gameplay
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+      if (e.key === "Enter") { e.preventDefault(); loadYtFromInput(e.target); e.target.blur(); }
+      return;
+    }
+    var k = e.key.toLowerCase();
+    if (editOpen) { if (k === "escape") closeEditor(); return; }
+    keys[k] = true;
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(k) >= 0) e.preventDefault();
+    if (state === "playing") {
+      if (k === "shift" || k === " ") tryDash();
+      if (k === "q" || k === "e" || k === "x") tryDrop();
+      if (k === "p" || k === "escape") pauseGame();
+    } else if (state === "paused" && (k === "p" || k === "escape" || k === " ")) resumeGame();
+    else if ((state === "menu" || state === "over") && (k === " " || k === "enter")) startGame();
+  });
+  window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (state !== "playing" || joy.active) return;
+    e.preventDefault();
+    joy.active = true; joy.id = e.pointerId;
+    var r = canvas.getBoundingClientRect();
+    joy.ox = e.clientX - r.left; joy.oy = e.clientY - r.top; joy.dx = 0; joy.dy = 0;
+    document.body.classList.add("joy-used");
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!joy.active || e.pointerId !== joy.id) return;
+    e.preventDefault();
+    var r = canvas.getBoundingClientRect();
+    var px = e.clientX - r.left, py = e.clientY - r.top;
+    joy.dx = px - joy.ox; joy.dy = py - joy.oy;
+    var m = Math.hypot(joy.dx, joy.dy);
+    if (m > 52) {
+      // the base trails the thumb, so reversing direction never needs a lift
+      joy.ox = px - joy.dx / m * 52;
+      joy.oy = py - joy.dy / m * 52;
+      joy.dx = joy.dx / m * 52; joy.dy = joy.dy / m * 52;
+    }
+  });
+  function joyEnd(e) { if (e.pointerId === joy.id) { joy.active = false; joy.dx = joy.dy = 0; } }
+  canvas.addEventListener("pointerup", joyEnd);
+  canvas.addEventListener("pointercancel", joyEnd);
+
+  function bindBtn(id, fn) {
+    var el = document.getElementById(id);
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
+  }
+  bindBtn("btn-dash", function () { if (state === "playing") tryDash(); });
+  bindBtn("btn-drop", function () { if (state === "playing") tryDrop(); });
+
+  /* ---------------- actions ---------------- */
+  function tryDash() {
+    if (player.dashCd > 0) return;
+    var dir = moveDir();
+    if (dir.x === 0 && dir.y === 0) { dir.x = Math.cos(player.face); dir.y = Math.sin(player.face); }
+    player.dashT = 0.18; player.dashCd = 1.5;
+    player.vx = dir.x * 620 * Math.max(U, 0.72); player.vy = dir.y * 620 * Math.max(U, 0.72);
+    buzz(8);
+    beep(320, 0.16, "sawtooth", 0.03, 90);
+  }
+  function tryDrop() {
+    if (player.pens <= 0 || player.dropCd > 0) {
+      if (player.pens <= 0) floater(player.x, player.y - 30, "もう無い！", "#9aa1b5", 13);
+      return;
+    }
+    player.pens--; player.dropCd = 0.45;
+    var bx = clamp(player.x - Math.cos(player.face) * 26, 24, W - 24);
+    var by = clamp(player.y - Math.sin(player.face) * 26, STAGE_H + 24, H - 24);
+    spawnPickup(bx, by, true);
+    var bait = pickups[pickups.length - 1];
+    // nearest chasing guard takes the bait
+    var bestG = null, bestD = 1e12;
+    guards.forEach(function (g) {
+      var d = dist2(g.x, g.y, bx, by);
+      if (d < bestD) { bestD = d; bestG = g; }
+    });
+    if (bestG && bestD < Math.pow(420 * Math.max(U, 0.7), 2)) { bestG.bait = bait; bestG.mode = "bait"; }
+    floater(bx, by - 18, "囮！", "#35d3ff", 14);
+    beep(880, 0.1, "triangle", 0.05, 520);
+    updateHUD();
+  }
+  function moveDir() {
+    var x = 0, y = 0;
+    if (keys["a"] || keys["arrowleft"]) x -= 1;
+    if (keys["d"] || keys["arrowright"]) x += 1;
+    if (keys["w"] || keys["arrowup"]) y -= 1;
+    if (keys["s"] || keys["arrowdown"]) y += 1;
+    if (x === 0 && y === 0 && joy.active) {
+      var m = Math.hypot(joy.dx, joy.dy);
+      if (m > 6) { var s = Math.min(1, (m - 6) / 38); x = joy.dx / m * s; y = joy.dy / m * s; return { x: x, y: y, mag: s }; }
+    }
+    var mm = Math.hypot(x, y);
+    if (mm > 0) { x /= mm; y /= mm; }
+    return { x: x, y: y, mag: mm > 0 ? 1 : 0 };
+  }
+
+  /* ---------------- game flow ---------------- */
+  var $ = function (id) { return document.getElementById(id); };
+  function startGame() {
+    audio(); reset(); state = "playing";
+    ytPlay(true); // your song, from the top (or its start time)
+    document.body.classList.add("playing");
+    $("start-screen").classList.add("hidden");
+    $("over-screen").classList.add("hidden");
+    $("pause-screen").classList.add("hidden");
+    floater(W / 2, H * 0.4, "開演！", "#ffd23f", 30);
+    beep(660, 0.14, "triangle", 0.07); setTimeout(function () { beep(990, 0.2, "triangle", 0.07); }, 130);
+  }
+  function pauseGame() { if (state !== "playing") return; state = "paused"; document.body.classList.remove("playing"); joy.active = false; joy.dx = joy.dy = 0; ytPause(); $("pause-screen").classList.remove("hidden"); }
+  function resumeGame() { if (state !== "paused") return; state = "playing"; document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
+  function gameOver() {
+    state = "over";
+    document.body.classList.remove("playing");
+    joy.active = false; joy.dx = joy.dy = 0;
+    var total = Math.floor(lumens);
+    if (total > best) best = total;
+    $("f-lumens").textContent = total.toLocaleString();
+    $("f-peak").textContent = peak;
+    $("f-time").textContent = fmtTime(elapsed);
+    $("verdict").textContent =
+      total >= 6000 ? "伝説の光害。警備員全員のトラウマ。" :
+      total >= 3000 ? "立派な光害。後ろの席が眩しさで泣いた。" :
+      total >= 1200 ? "そこそこ光ってた。もう少し粘れたはず。" :
+      total >= 400 ? "控えめな光害。まだ常識の範囲内。" :
+                     "ほぼ一般客。光害を名乗るには早い。";
+    $("best-line").textContent = "Session best: " + best.toLocaleString() + " lumens";
+    $("over-screen").classList.remove("hidden");
+    beep(392, 0.25, "square", 0.05); setTimeout(function () { beep(311, 0.25, "square", 0.05); }, 220);
+    setTimeout(function () { beep(233, 0.45, "square", 0.05); }, 440);
+  }
+  $("btn-start").addEventListener("click", startGame);
+  $("btn-retry").addEventListener("click", startGame);
+  $("btn-resume").addEventListener("click", resumeGame);
+  $("btn-pause").addEventListener("click", function () { state === "playing" ? pauseGame() : resumeGame(); });
+  $("btn-mute").addEventListener("click", function () {
+    muted = !muted;
+    ytSetMuted();
+    $("btn-mute").textContent = muted ? "✕" : "♪";
+    $("btn-mute").style.opacity = muted ? 0.5 : 1;
+  });
+
+  /* ---------------- your song: YouTube embed ----------------
+     The player stays visible in a corner dock (YouTube's embed rules
+     require it) and is driven through the IFrame API when it loads.
+     If the API is blocked, the plain embed still plays by hand. */
+  var ytLoaded = false, ytPlayer = null, ytReady = false, ytState = -1;
+  var ytStartAt = 0, ytWantPlay = false, ytRestartPending = false, ytApiReady = false, ytWrapped = null;
+
+  function parseYouTube(raw) {
+    var s = (raw || "").trim();
+    if (!s) return null;
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return { id: s, list: null, start: 0 };
+    var url;
+    try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : "https://" + s); }
+    catch (e) { return null; }
+    var host = url.hostname.replace(/^www\.|^m\./, "");
+    if (["youtube.com", "music.youtube.com", "youtube-nocookie.com", "youtu.be"].indexOf(host) < 0) return null;
+    var id = null, list = url.searchParams.get("list"), start = 0;
+    var parts = url.pathname.split("/").filter(Boolean);
+    if (host === "youtu.be") id = parts[0] || null;
+    else if (parts[0] === "watch") id = url.searchParams.get("v");
+    else if (["shorts", "live", "embed", "v"].indexOf(parts[0]) >= 0) id = parts[1] || null;
+    var t = url.searchParams.get("t") || url.searchParams.get("start");
+    if (t) {
+      var m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);
+      if (m) start = (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+    }
+    if (id && !/^[A-Za-z0-9_-]{11}$/.test(id)) id = null;
+    if (list && !/^[A-Za-z0-9_-]+$/.test(list)) list = null;
+    if (!id && !list) return null;
+    return { id: id, list: list, start: start };
+  }
+
+  function setYtStatus(msg, kind) {
+    document.querySelectorAll(".yt-status").forEach(function (el) {
+      el.textContent = msg || "";
+      el.className = "yt-status" + (msg ? " on" : "") + (kind ? " " + kind : "");
+    });
+  }
+  function ytPlayingNow() { return ytLoaded && ytState === 1; }
+  function ytSetMuted() {
+    if (!ytReady || !ytPlayer) return;
+    try { muted ? ytPlayer.mute() : ytPlayer.unMute(); } catch (e) {}
+  }
+  function ytPlay(restart) {
+    if (!ytLoaded) return;
+    ytWantPlay = true;
+    if (restart) ytRestartPending = true;
+    if (!ytReady || !ytPlayer) return; // onReady picks up the pending flags
+    try {
+      if (ytRestartPending) { ytPlayer.seekTo(ytStartAt, true); ytRestartPending = false; }
+      ytPlayer.playVideo();
+    } catch (e) {}
+  }
+  function ytPause() {
+    ytWantPlay = false;
+    if (!ytReady || !ytPlayer) return;
+    try { ytPlayer.pauseVideo(); } catch (e) {}
+  }
+  function updateYtTitle() {
+    if (!ytReady || !ytPlayer) return;
+    try {
+      var title = ytPlayer.getVideoData && ytPlayer.getVideoData().title;
+      if (title) $("yt-title").textContent = title;
+    } catch (e) {}
+  }
+  function wrapYtFrame() {
+    var frame = document.getElementById("yt-frame");
+    if (!frame || ytWrapped === frame || !(window.YT && window.YT.Player)) return;
+    ytWrapped = frame;
+    ytPlayer = new window.YT.Player("yt-frame", {
+      events: {
+        onReady: function () {
+          ytReady = true;
+          try { ytPlayer.setVolume(85); } catch (e) {}
+          ytSetMuted();
+          updateYtTitle();
+          if (ytRestartPending || (ytWantPlay && state !== "paused")) ytPlay(ytRestartPending);
+          else if (state === "paused") ytPause();
+        },
+        onStateChange: function (e) {
+          ytState = e.data;
+          if (e.data === 1) updateYtTitle();
+          // song over mid-run: loop it rather than go silent
+          if (e.data === 0 && state === "playing") ytPlay(true);
+        },
+        onError: function () {
+          ytState = -1;
+          $("yt-title").textContent = "再生できません";
+          setYtStatus("That video can't be embedded here (the uploader may block it). Try another link or upload.", "err");
+        }
+      }
+    });
+  }
+  function loadYtApi() {
+    if (ytApiReady || document.getElementById("yt-api")) return;
+    window.onYouTubeIframeAPIReady = function () { ytApiReady = true; wrapYtFrame(); };
+    var sc = document.createElement("script");
+    sc.id = "yt-api";
+    sc.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(sc);
+  }
+  function loadYt(parsed) {
+    ytLoaded = true; ytReady = false; ytState = -1; ytWrapped = null;
+    ytStartAt = parsed.start || 0;
+    ytRestartPending = false;
+    ytWantPlay = state !== "paused"; // preview on the menu; wait for resume in pause
+    if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
+    var params = "enablejsapi=1&rel=0&playsinline=1" +
+      (ytWantPlay ? "&autoplay=1" : "") +
+      (parsed.start ? "&start=" + parsed.start : "") +
+      (parsed.id && parsed.list ? "&list=" + encodeURIComponent(parsed.list) : "");
+    var src = parsed.id
+      ? "https://www.youtube-nocookie.com/embed/" + parsed.id + "?" + params
+      : "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(parsed.list) + "&" + params;
+    $("yt-title").textContent = "YouTube";
+    $("yt-holder").innerHTML =
+      '<iframe id="yt-frame" src="' + src + '" title="YouTube video player" ' +
+      'allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen ' +
+      'referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    $("yt-dock").classList.add("on");
+    clampYtDock();
+    setYtStatus(state === "paused"
+      ? "Loaded — it starts when you resume. Drag the player's bar to move it."
+      : "Loaded — tap play on the video if it doesn't start. It restarts from the top when you enter.", "ok");
+    updateSceneSummary();
+    loadYtApi();
+    if (ytApiReady) wrapYtFrame();
+  }
+  function loadYtFromInput(input) {
+    var parsed = parseYouTube(input.value);
+    if (!parsed) {
+      setYtStatus("That doesn't look like a YouTube link. Paste a watch, youtu.be, Shorts, live or Music link.", "err");
+      return;
+    }
+    document.querySelectorAll(".yt-input").forEach(function (el) { el.value = input.value.trim(); });
+    loadYt(parsed);
+  }
+  function removeYt() {
+    ytLoaded = false; ytReady = false; ytState = -1; ytWantPlay = false; ytRestartPending = false;
+    if (ytPlayer) { try { ytPlayer.destroy(); } catch (e) {} ytPlayer = null; }
+    $("yt-holder").innerHTML = "";
+    var dock = $("yt-dock");
+    dock.classList.remove("on"); dock.classList.remove("large");
+    dock.style.left = dock.style.top = dock.style.right = dock.style.bottom = "";
+    $("yt-size").textContent = "⤢";
+    document.querySelectorAll(".yt-input").forEach(function (el) { el.value = ""; });
+    setYtStatus("");
+    updateSceneSummary();
+  }
+  function clampYtDock() {
+    var dock = document.getElementById("yt-dock");
+    if (!dock || !ytLoaded || !dock.style.left) return;
+    var wrap = document.getElementById("wrap").getBoundingClientRect();
+    var x = clamp(parseFloat(dock.style.left) || 0, 0, Math.max(0, wrap.width - dock.offsetWidth));
+    var y = clamp(parseFloat(dock.style.top) || 0, 0, Math.max(0, wrap.height - dock.offsetHeight));
+    dock.style.left = x + "px"; dock.style.top = y + "px";
+  }
+  document.querySelectorAll(".yt-box").forEach(function (box) {
+    box.querySelector(".yt-load").addEventListener("click", function () {
+      loadYtFromInput(box.querySelector(".yt-input"));
+    });
+  });
+  $("yt-close").addEventListener("click", removeYt);
+  $("yt-size").addEventListener("click", function () {
+    var dock = $("yt-dock");
+    dock.classList.toggle("large");
+    $("yt-size").textContent = dock.classList.contains("large") ? "⤡" : "⤢";
+    clampYtDock();
+  });
+  // drag the dock by its header bar
+  (function () {
+    var head = $("yt-head"), drag = null;
+    head.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button")) return;
+      e.preventDefault();
+      var dock = $("yt-dock"), wrap = $("wrap").getBoundingClientRect(), r = dock.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, wrap: wrap };
+      dock.style.left = (r.left - wrap.left) + "px";
+      dock.style.top = (r.top - wrap.top) + "px";
+      dock.style.right = "auto"; dock.style.bottom = "auto";
+      try { head.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    head.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      e.preventDefault();
+      var dock = $("yt-dock");
+      dock.style.left = clamp(e.clientX - drag.wrap.left - drag.dx, 0, Math.max(0, drag.wrap.width - dock.offsetWidth)) + "px";
+      dock.style.top = clamp(e.clientY - drag.wrap.top - drag.dy, 0, Math.max(0, drag.wrap.height - dock.offsetHeight)) + "px";
+    });
+    function end() { drag = null; }
+    head.addEventListener("pointerup", end);
+    head.addEventListener("pointercancel", end);
+  })();
+
+  /* ---------------- edit scene menu ---------------- */
+  function updateSceneSummary() {
+    var text = "アイドル " + scene.count + "人 · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
+  }
+  function slotTextColor(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    var lum = 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
+    return lum > 165 ? "#241430" : "#fff";
+  }
+  function applyScene() {
+    // the crowd waves member colors; each fan keeps their assigned member
+    if (crowd) crowd.forEach(function (c) { c.color = scene.colors[(c.colorIdx || 0) % scene.count]; });
+    document.querySelectorAll("#count-row .count-btn").forEach(function (b) {
+      b.classList.toggle("on", +b.dataset.count === scene.count);
+    });
+    var slots = $("idol-slots");
+    slots.innerHTML = "";
+    for (var i = 0; i < scene.count; i++) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "idol-slot" + (i === selectedIdol ? " on" : "");
+      b.dataset.idx = i;
+      b.style.background = scene.colors[i];
+      b.style.color = slotTextColor(scene.colors[i]);
+      b.textContent = i + 1;
+      b.setAttribute("aria-label", "Idol " + (i + 1) + " color " + scene.colors[i]);
+      slots.appendChild(b);
+    }
+    document.querySelectorAll("#palette .swatch").forEach(function (sw) {
+      sw.classList.toggle("on", sw.dataset.color === scene.colors[selectedIdol]);
+    });
+    $("custom-color").value = scene.colors[selectedIdol];
+    updateSceneSummary();
+  }
+  function openEditor(returnId) {
+    editReturn = returnId; editOpen = true;
+    $(returnId).classList.add("hidden");
+    $("edit-screen").classList.remove("hidden");
+    applyScene();
+  }
+  function closeEditor() {
+    editOpen = false;
+    $("edit-screen").classList.add("hidden");
+    $(editReturn).classList.remove("hidden");
+    updateSceneSummary();
+  }
+  $("btn-edit-start").addEventListener("click", function () { openEditor("start-screen"); });
+  $("btn-edit-pause").addEventListener("click", function () { openEditor("pause-screen"); });
+  $("btn-edit-done").addEventListener("click", closeEditor);
+  $("edit-screen").addEventListener("pointerdown", function (e) {
+    if (e.target === this) closeEditor();
+  });
+  $("count-row").addEventListener("click", function (e) {
+    var b = e.target.closest(".count-btn"); if (!b) return;
+    scene.count = clamp(+b.dataset.count, 1, 8);
+    if (selectedIdol >= scene.count) selectedIdol = scene.count - 1;
+    applyScene();
+    beep(660, 0.07, "triangle", 0.04);
+  });
+  $("idol-slots").addEventListener("click", function (e) {
+    var b = e.target.closest(".idol-slot"); if (!b) return;
+    selectedIdol = +b.dataset.idx;
+    applyScene();
+  });
+  $("palette").addEventListener("click", function (e) {
+    var sw = e.target.closest(".swatch"); if (!sw) return;
+    scene.colors[selectedIdol] = sw.dataset.color;
+    applyScene();
+    beep(880, 0.07, "triangle", 0.04);
+  });
+  $("custom-color").addEventListener("input", function () {
+    scene.colors[selectedIdol] = this.value;
+    applyScene();
+  });
+  applyScene();
+
+  function fmtTime(s) {
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+  var hudT = 0;
+  function updateHUD(force) {
+    $("v-lumens").textContent = Math.floor(lumens).toLocaleString();
+    $("v-pens").innerHTML = player.pens + " <small>本</small>";
+    $("v-time").textContent = fmtTime(elapsed);
+    $("v-song").textContent = song + "曲目";
+    $("v-bpm").textContent = bpm;
+    $("v-guards").textContent = guards.length;
+    var st = $("strikes").children;
+    for (var i = 0; i < 3; i++) st[i].className = i < strikes ? "hit" : "";
+    $("spot-tag").className = player.inSpot && state === "playing" ? "on" : "";
+    $("spot-tag").id = "spot-tag";
+    var cd = player.dashCd > 0 ? (1 - player.dashCd / 1.5) * 100 : 100;
+    $("dash-cd").style.width = cd + "%";
+  }
+
+  /* ---------------- update ---------------- */
+  function update(dt) {
+    elapsed += dt;
+    // song progression
+    var newSong = 1 + Math.floor(elapsed / 30);
+    if (newSong !== song) {
+      song = newSong; bpm = Math.min(172, 128 + (song - 1) * 7);
+      floater(W / 2, STAGE_H + 70, song + "曲目！ BPM " + bpm, "#35d3ff", 24);
+      beep(784, 0.16, "triangle", 0.06);
+    }
+    // beat
+    beatT += dt;
+    var beatLen = 60 / bpm;
+    // the synth kick steps aside while your song is actually playing
+    if (beatT >= beatLen) { beatT -= beatLen; beatCount++; if (beatCount % 2 === 0 && !ytPlayingNow()) kick(); }
+    var beatPhase = beatT / beatLen;
+
+    guardT -= dt;
+    if (guardT <= 0 && guards.length < 7) {
+      guardT = 34; addGuard();
+      floater(W / 2, STAGE_H + 104, "警備が増えた！", "#e5323e", 18);
+      beep(220, 0.2, "square", 0.045);
+    }
+    spawnT -= dt;
+    if (spawnT <= 0) {
+      spawnT = 1.35;
+      var floorPens = pickups.filter(function (p) { return !p.bait; }).length;
+      if (floorPens < 6) spawnPickup();
+    }
+
+    // spotlights drift
+    spots.forEach(function (s, i) {
+      s.x = W * (0.5 + 0.34 * Math.sin(elapsed * 0.22 + s.phase));
+      s.y = H * (0.55 + 0.26 * Math.cos(elapsed * 0.17 + s.phase * 1.7));
+      s.r = Math.max(50, Math.min(84, Math.min(W, H) * 0.16));
+    });
+    player.inSpot = spots.some(function (s) { return dist2(player.x, player.y, s.x, s.y) < s.r * s.r; });
+
+    // crowd cover: nearby fans dim your profile
+    var near = 0, coverR = 78 * Math.max(U, 0.8);
+    crowd.forEach(function (c) { if (dist2(c.x, c.y, player.x, player.y) < coverR * coverR) near++; });
+    player.crowdCover = clamp(near / 7, 0, 1);
+
+    // score
+    var rate = Math.pow(player.pens, 1.25) * 9;
+    if (player.inSpot) rate *= 2;
+    lumens += rate * dt;
+    if (player.pens > peak) peak = player.pens;
+
+    // player movement
+    var dir = moveDir();
+    var speed = 238 * Math.max(U, 0.72);
+    player.dashCd = Math.max(0, player.dashCd - dt);
+    player.dropCd = Math.max(0, player.dropCd - dt);
+    player.invuln = Math.max(0, player.invuln - dt);
+    if (player.dashT > 0) {
+      player.dashT -= dt;
+      particles.push({ x: player.x, y: player.y, vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.32, t: 0, color: PEN_COLORS[(Math.random() * 4) | 0], r: rnd(2, 4.5) });
+    } else {
+      var tx = dir.x * speed, ty = dir.y * speed;
+      var ease = 1 - Math.pow(0.0001, dt); // snappy accel
+      player.vx += (tx - player.vx) * ease;
+      player.vy += (ty - player.vy) * ease;
+    }
+    player.x = clamp(player.x + player.vx * dt, 20, W - 20);
+    player.y = clamp(player.y + player.vy * dt, STAGE_H + 22, H - 20);
+    if (Math.hypot(player.vx, player.vy) > 24) player.face = Math.atan2(player.vy, player.vx);
+
+    // pickups
+    for (var i = pickups.length - 1; i >= 0; i--) {
+      var p = pickups[i];
+      p.armT = Math.max(0, p.armT - dt);
+      if (p.bait) { p.life -= dt; if (p.life <= 0) { pickups.splice(i, 1); continue; } }
+      if (p.armT <= 0 && dist2(p.x, p.y, player.x, player.y) < 30 * 30) {
+        pickups.splice(i, 1);
+        player.pens++;
+        burst(p.x, p.y, p.color, 12, 150);
+        floater(player.x, player.y - 34, player.pens + "本！", p.color, 16);
+        beep(520 + Math.min(player.pens, 16) * 45, 0.1, "triangle", 0.06);
+        if (player.pens === 8) floater(player.x, player.y - 58, "両手いっぱい！", "#ffd23f", 17);
+        if (player.pens === 14) floater(player.x, player.y - 58, "もはや照明機材", "#ffd23f", 17);
+        if (player.pens === 20) floater(player.x, player.y - 58, "太陽か？", "#ffd23f", 19);
+        updateHUD();
+      }
+    }
+
+    // guards
+    var detectR = (96 + player.pens * 17) * U * (1 - player.crowdCover * 0.42) * (player.inSpot ? 1.35 : 1);
+    guards.forEach(function (g) {
+      g.nearCd = Math.max(0, g.nearCd - dt);
+      g.lineT = Math.max(0, g.lineT - dt);
+      if (g.stun > 0) { g.stun -= dt; g.vx *= 0.85; g.vy *= 0.85; }
+      else {
+        var dPlayer = Math.sqrt(dist2(g.x, g.y, player.x, player.y));
+        if (g.mode === "bait") {
+          if (!g.bait || pickups.indexOf(g.bait) < 0) { g.mode = "patrol"; g.bait = null; }
+          else if (dist2(g.x, g.y, g.bait.x, g.bait.y) < 24 * 24) {
+            var bi = pickups.indexOf(g.bait);
+            if (bi >= 0) pickups.splice(bi, 1);
+            burst(g.x, g.y, "#9aa1b5", 8, 90);
+            g.line = "没収。"; g.lineT = 1.1;
+            g.mode = "patrol"; g.bait = null; g.stun = 0.7;
+          }
+        }
+        if (g.mode !== "bait") {
+          if (dPlayer < detectR && player.invuln <= 0) {
+            if (g.mode !== "chase") {
+              g.line = GUARD_LINES[(Math.random() * GUARD_LINES.length) | 0];
+              g.lineT = 1.3;
+              beep(1180, 0.09, "square", 0.03);
+            }
+            g.mode = "chase"; g.loseT = 0;
+          } else if (g.mode === "chase") {
+            g.loseT += dt;
+            if (g.loseT > 1.6 || dPlayer > detectR * 1.9) { g.mode = "patrol"; g.line = "見失った…"; g.lineT = 1.1; }
+          }
+        }
+        var gx, gy, gSpeed;
+        if (g.mode === "chase") {
+          // lead the player slightly
+          gx = player.x + player.vx * 0.22; gy = player.y + player.vy * 0.22;
+          gSpeed = (196 + song * 5 + Math.min(26, player.pens * 1.6)) * Math.max(U, 0.72);
+        } else if (g.mode === "bait" && g.bait) {
+          gx = g.bait.x; gy = g.bait.y; gSpeed = 215 * Math.max(U, 0.72);
+        } else {
+          gx = g.tx; gy = g.ty; gSpeed = 86 * Math.max(U, 0.8);
+          if (dist2(g.x, g.y, gx, gy) < 30 * 30) { g.tx = rnd(50, W - 50); g.ty = rnd(STAGE_H + 56, H - 50); }
+        }
+        var a = Math.atan2(gy - g.y, gx - g.x);
+        var ge = 1 - Math.pow(0.001, dt);
+        g.vx += (Math.cos(a) * gSpeed - g.vx) * ge;
+        g.vy += (Math.sin(a) * gSpeed - g.vy) * ge;
+      }
+      g.x = clamp(g.x + g.vx * dt, 18, W - 18);
+      g.y = clamp(g.y + g.vy * dt, STAGE_H + 20, H - 18);
+      if (Math.hypot(g.vx, g.vy) > 16) g.face = Math.atan2(g.vy, g.vx);
+      g.step += Math.hypot(g.vx, g.vy) * dt * 0.055;
+
+      var dNow = Math.sqrt(dist2(g.x, g.y, player.x, player.y));
+      // near miss bonus
+      if (g.mode === "chase" && dNow > 30 && dNow < 52 && g.nearCd <= 0 && player.invuln <= 0) {
+        g.nearCd = 2.4;
+        var bonus = 25 + player.pens * 6;
+        lumens += bonus;
+        floater(player.x, player.y - 40, "近い！ +" + bonus, "#35d3ff", 15);
+        beep(1400, 0.08, "sine", 0.045);
+      }
+      // caught
+      if (dNow < 29 && player.invuln <= 0 && g.stun <= 0) caught(g);
+    });
+
+    updateCrowd(dt, beatPhase);
+    updateFx(dt);
+    shake = Math.max(0, shake - dt * 26);
+    flashRed = Math.max(0, flashRed - dt * 2.4);
+
+    hudT -= dt;
+    if (hudT <= 0) { hudT = 0.12; updateHUD(); }
+  }
+
+  function caught(g) {
+    strikes++;
+    var lost = Math.ceil(player.pens / 2);
+    player.pens -= lost;
+    player.invuln = 2.2;
+    shake = 9; flashRed = 0.55;
+    burst(player.x, player.y, "#e5323e", 20, 220);
+    floater(player.x, player.y - 44, "没収！ -" + lost + "本", "#ff5b66", 19);
+    g.line = strikes >= 3 ? "退場です。" : "警告 " + strikes + "回目！";
+    g.lineT = 1.6; g.stun = 1.3; g.mode = "patrol";
+    // knock player away, other guards back off
+    var a = Math.atan2(player.y - g.y, player.x - g.x);
+    player.vx = Math.cos(a) * 460 * Math.max(U, 0.72); player.vy = Math.sin(a) * 460 * Math.max(U, 0.72);
+    buzz(strikes >= 3 ? [70, 60, 140] : 70);
+    guards.forEach(function (o) { if (o !== g && o.mode === "chase") { o.mode = "patrol"; o.loseT = 0; } });
+    beep(180, 0.28, "sawtooth", 0.09, 70);
+    updateHUD();
+    if (strikes >= 3) gameOver();
+  }
+
+  function updateCrowd(dt, beatPhase) {
+    var bounce = Math.pow(1 - beatPhase, 2);
+    crowd.forEach(function (c) {
+      c.retarget -= dt;
+      if (c.retarget <= 0) {
+        c.retarget = rnd(2.5, 6);
+        c.tx = clamp(c.x + rnd(-90, 90), 24, W - 24);
+        c.ty = clamp(c.y + rnd(-70, 70), STAGE_H + 36, H - 26);
+      }
+      var dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy) || 1;
+      var sp = d > 8 ? 26 : 0;
+      c.vx += (dx / d * sp - c.vx) * dt * 2;
+      c.vy += (dy / d * sp - c.vy) * dt * 2;
+      // part around the glowing menace / guards
+      [player].concat(guards).forEach(function (e) {
+        if (!e) return;
+        var ex = c.x - e.x, ey = c.y - e.y, ed = Math.hypot(ex, ey);
+        if (ed > 0.01 && ed < 42) { c.vx += ex / ed * 130 * dt; c.vy += ey / ed * 130 * dt; }
+      });
+      c.x = clamp(c.x + c.vx * dt, 18, W - 18);
+      c.y = clamp(c.y + c.vy * dt, STAGE_H + 30, H - 18);
+      c.bounce = bounce;
+    });
+  }
+
+  function updateFx(dt) {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i]; p.t += dt;
+      if (p.t >= p.life) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92;
+    }
+    for (var j = floaters.length - 1; j >= 0; j--) {
+      var f = floaters[j]; f.t += dt; f.y -= 34 * dt;
+      if (f.t >= f.life) floaters.splice(j, 1);
+    }
+  }
+
+  /* ---------------- draw: pseudo-3D live house ----------------
+     Game logic still runs on the flat floor plane (x, y). Rendering
+     projects that plane in perspective: stage + idols at the back,
+     barricade, then the crowd seen from behind, bigger toward camera. */
+  function horizonY() { return Math.max(138, H * 0.30); }
+  function floorBase() { return W < H ? 0.8 : 0.5; } // portrait floor stays wide
+  function proj(x, y) {
+    var t = clamp((y - STAGE_H) / Math.max(1, H - STAGE_H), 0, 1);
+    var hz = horizonY(), base = floorBase();
+    return {
+      x: W / 2 + (x - W / 2) * (base + (1 - base) * t),
+      y: hz + Math.pow(t, 1.38) * (H - hz),
+      s: 0.42 + 0.98 * Math.pow(t, 1.1),
+      t: t
+    };
+  }
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+  }
+  var glowCache = {};
+  function glowSprite(color) {
+    if (glowCache[color]) return glowCache[color];
+    if (Object.keys(glowCache).length > 48) glowCache = {};
+    var c = document.createElement("canvas"); c.width = c.height = 128;
+    var g = c.getContext("2d");
+    var grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, rgba(color, 0.85));
+    grad.addColorStop(0.35, rgba(color, 0.32));
+    grad.addColorStop(1, rgba(color, 0));
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    glowCache[color] = c;
+    return c;
+  }
+  function drawGlow(x, y, r, color, alpha) {
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = 1;
+  }
+  function ellipse(x, y, rx, ry, fill) {
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 7);
+    ctx.fillStyle = fill; ctx.fill();
+  }
+  function rrPath(x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  }
+  function beatBounce(now) {
+    return Math.abs(Math.sin(now * (bpm / 60) * Math.PI));
+  }
+
+  function draw(now) {
+    ctx.save();
+    if (shake > 0) ctx.translate(rnd(-shake, shake), rnd(-shake, shake));
+    ctx.fillStyle = "#08050e";
+    ctx.fillRect(-14, -14, W + 28, H + 28);
+
+    drawStage(now);
+    drawFloor(now);
+
+    // spotlight pools + their beams, under everyone
+    if (spots) spots.forEach(function (sp, i) {
+      var q = proj(sp.x, sp.y);
+      var rx = sp.r * q.s * 1.12, ry = rx * 0.34;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.beginPath();
+      var fx = W * (i === 0 ? 0.16 : 0.84);
+      ctx.moveTo(fx, 20); ctx.lineTo(q.x - rx, q.y); ctx.lineTo(q.x + rx, q.y);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,210,63,0.07)"; ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      ellipse(q.x, q.y, rx, ry, "rgba(255,210,63,0.15)");
+      ctx.beginPath(); ctx.ellipse(q.x, q.y, rx, ry, 0, 0, 7);
+      ctx.strokeStyle = "rgba(255,210,63,0.5)"; ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 8]); ctx.stroke(); ctx.setLineDash([]);
+    });
+
+    if (player) drawPickups(now);
+
+    // painter's order: far (small y) first, camera-near last
+    var ents = [];
+    if (crowd) crowd.forEach(function (c) { ents.push({ y: c.y, k: 0, o: c }); });
+    if (player) ents.push({ y: player.y, k: 1, o: player });
+    if (guards) guards.forEach(function (g) { ents.push({ y: g.y, k: 2, o: g }); });
+    ents.sort(function (a, b) { return a.y - b.y; });
+    ents.forEach(function (e) {
+      if (e.k === 0) drawFan(e.o, now);
+      else if (e.k === 1) drawPlayer(now);
+      else drawGuard(e.o, now);
+    });
+
+    // particles
+    if (particles) particles.forEach(function (pt) {
+      var q = proj(pt.x, pt.y);
+      ctx.globalAlpha = 1 - pt.t / pt.life;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(q.x, q.y - 14 * q.s, pt.r * q.s, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // floaters
+    if (floaters) floaters.forEach(function (f) {
+      var q = proj(f.x, f.y);
+      var fy = q.y - 52 * q.s - f.t * 34;
+      ctx.globalAlpha = f.t < f.life - 0.3 ? 1 : Math.max(0, (f.life - f.t) / 0.3);
+      ctx.font = "800 " + Math.max(12, f.size * Math.min(1.15, q.s + 0.25)) + "px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillText(f.text, q.x + 1.5, fy + 1.5);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, q.x, fy);
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // vignette
+    var vg = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.42, W / 2, H * 0.55, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(2,0,6,0.55)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+    if (flashRed > 0) {
+      ctx.fillStyle = "rgba(229,50,62," + flashRed * 0.3 + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (joy.active) {
+      ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 52, 0, 7);
+      ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(joy.ox + joy.dx, joy.oy + joy.dy, 24, 0, 7);
+      ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.fill();
+    }
+  }
+
+  function drawStage(now) {
+    var hz = horizonY();
+    // back wall
+    ctx.fillStyle = "#120a1e";
+    ctx.fillRect(0, 0, W, hz + 4);
+    // LED screen
+    var sw = Math.min(W * 0.74, 920), sh = hz * 0.8;
+    var sx = (W - sw) / 2, sy = hz - sh - hz * 0.06;
+    ctx.save();
+    rrPath(sx, sy, sw, sh, 10); ctx.clip();
+    ctx.fillStyle = "#1c0f30"; ctx.fillRect(sx, sy, sw, sh);
+    // diagonal light bars drifting across the screen
+    var cols = [sceneColor(0), sceneColor(1), sceneColor(2), sceneColor(3), sceneColor(4)];
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = 0; i < 5; i++) {
+      var bx = sx + ((i / 5 + (now * 0.014) % 0.2) * sw);
+      ctx.beginPath();
+      ctx.moveTo(bx, sy + sh); ctx.lineTo(bx + sw * 0.16, sy);
+      ctx.lineTo(bx + sw * 0.16 + 26, sy); ctx.lineTo(bx + 26, sy + sh);
+      ctx.closePath();
+      ctx.fillStyle = rgba(cols[i], 0.16); ctx.fill();
+    }
+    // rings
+    for (var rI = 0; rI < 3; rI++) {
+      ctx.beginPath();
+      ctx.arc(W / 2, sy + sh * 0.52, sh * (0.3 + rI * 0.22) + Math.sin(now * 1.6 + rI) * 3, 0, 7);
+      ctx.strokeStyle = rgba(sceneColor(rI + 1), 0.28 - rI * 0.07);
+      ctx.lineWidth = 5; ctx.stroke();
+    }
+    // equalizer along the bottom of the screen
+    var bars = 28, bw = sw / bars;
+    for (var b = 0; b < bars; b++) {
+      var bh = sh * (0.08 + 0.3 * Math.abs(Math.sin(now * (bpm / 60) * Math.PI + b * 0.7)) * Math.abs(Math.sin(b * 2.3)));
+      ctx.fillStyle = rgba(sceneColor(b), 0.35);
+      ctx.fillRect(sx + b * bw + 1.5, sy + sh - bh, bw - 3, bh);
+    }
+    ctx.globalCompositeOperation = "source-over";
+    // big kanji watermark
+    ctx.font = Math.round(sh * 0.62) + "px 'Dela Gothic One', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.07)";
+    ctx.fillText("光害", W / 2, sy + sh * 0.72);
+    ctx.restore();
+    rrPath(sx, sy, sw, sh, 10);
+    ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // truss + moving heads
+    ctx.fillStyle = "#0a0614"; ctx.fillRect(0, 0, W, 16);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    for (var tx = 10; tx < W; tx += 26) ctx.fillRect(tx, 3, 2, 10);
+    var beamCols = [sceneColor(0), sceneColor(1), sceneColor(2), sceneColor(3), sceneColor(4), sceneColor(5)];
+    ctx.globalCompositeOperation = "lighter";
+    for (var bi = 0; bi < 6; bi++) {
+      var fx2 = W * (0.08 + bi * 0.168);
+      var gx = W * (0.5 + 0.42 * Math.sin(now * 0.55 + bi * 1.35));
+      var gy = hz + (H - hz) * (0.35 + 0.3 * Math.cos(now * 0.4 + bi * 2.1));
+      ctx.beginPath();
+      ctx.moveTo(fx2, 18); ctx.lineTo(gx - 34, gy); ctx.lineTo(gx + 34, gy);
+      ctx.closePath();
+      ctx.fillStyle = rgba(beamCols[bi], 0.075); ctx.fill();
+      ellipse(gx, gy, 40, 13, rgba(beamCols[bi], 0.10));
+    }
+    ctx.globalCompositeOperation = "source-over";
+    for (var hi = 0; hi < 6; hi++) {
+      var hx = W * (0.08 + hi * 0.168);
+      ctx.fillStyle = "#171126";
+      rrPath(hx - 8, 12, 16, 15, 4); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1; ctx.stroke();
+      drawGlow(hx, 24, 15, beamCols[hi], 0.8);
+    }
+
+    // speaker stacks
+    [W * 0.035, W * 0.965].forEach(function (cx) {
+      var wdt = Math.min(64, W * 0.07), top = hz * 0.3;
+      ctx.fillStyle = "#0c0817";
+      rrPath(cx - wdt / 2, top, wdt, hz - top, 5); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.13)"; ctx.stroke();
+      for (var ci = 0; ci < 3; ci++) {
+        var cy = top + (hz - top) * (0.2 + ci * 0.3);
+        ctx.beginPath(); ctx.arc(cx, cy, wdt * 0.3, 0, 7);
+        ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, wdt * 0.12, 0, 7);
+        ctx.fillStyle = "#1a1230"; ctx.fill();
+      }
+    });
+
+    // stage platform
+    ctx.beginPath();
+    ctx.moveTo(W * 0.14, hz); ctx.lineTo(W * 0.86, hz);
+    ctx.lineTo(W * 0.9, hz + 16); ctx.lineTo(W * 0.1, hz + 16);
+    ctx.closePath();
+    ctx.fillStyle = "#1d1230"; ctx.fill();
+    ctx.fillStyle = "#ff4d8d"; ctx.fillRect(W * 0.1, hz + 14, W * 0.8, 2.5);
+    for (var di = 0; di <= 16; di++) {
+      drawGlow(W * 0.1 + (W * 0.8) * di / 16, hz + 15, 9, sceneColor(di), 0.75);
+    }
+
+    // idols on stage, as edited in the scene menu
+    var n = scene.count, bounce = beatBounce(now);
+    var spacing = n > 1 ? Math.min(132, W * 0.68 / n) : 0;
+    var idolScale = clamp(hz / 290, 0.6, 1.05);
+    if (n > 1) idolScale = Math.min(idolScale, Math.max(0.55, spacing / 40));
+    for (var ii = 0; ii < n; ii++) {
+      var ix = W / 2 + (ii - (n - 1) / 2) * spacing;
+      drawIdol(ix, hz + 2, idolScale, scene.colors[ii], bounce, now, ii);
+    }
+
+    // barricade （柵） between stage and floor
+    var by0 = hz + 20, bh2 = Math.max(16, H * 0.032);
+    var bx0 = W * Math.max(0.04, (1 - floorBase()) / 2 - 0.09), bx1 = W - bx0;
+    ctx.strokeStyle = "rgba(190,198,220,0.55)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx0 - 8, by0 + bh2); ctx.lineTo(bx1 + 8, by0 + bh2); ctx.stroke();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(190,198,220,0.38)";
+    ctx.beginPath();
+    for (var vx = bx0; vx <= bx1; vx += 24) { ctx.moveTo(vx, by0); ctx.lineTo(vx - 2, by0 + bh2); }
+    ctx.stroke();
+  }
+
+  function drawIdol(x, feetY, s, color, bounce, now, idx) {
+    var bob = bounce * 7 * s * ((idx % 2) ? 1 : 0.45);
+    var y = feetY - bob;
+    ellipse(x, feetY + 2, 20 * s, 5 * s, "rgba(0,0,0,0.4)");
+    drawGlow(x, y - 34 * s, 42 * s, color, 0.35);
+    // legs
+    ctx.strokeStyle = "#e8b48f"; ctx.lineWidth = 5 * s; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - 4 * s, y - 20 * s); ctx.lineTo(x - 6 * s, y);
+    ctx.moveTo(x + 4 * s, y - 20 * s); ctx.lineTo(x + 7 * s, y - bounce * 4 * s);
+    ctx.stroke();
+    // dress
+    ctx.beginPath();
+    ctx.moveTo(x - 7 * s, y - 46 * s); ctx.lineTo(x + 7 * s, y - 46 * s);
+    ctx.lineTo(x + 15 * s, y - 17 * s); ctx.lineTo(x - 15 * s, y - 17 * s);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.moveTo(x - 15 * s, y - 17 * s); ctx.lineTo(x + 15 * s, y - 17 * s);
+    ctx.lineTo(x + 13 * s, y - 12 * s); ctx.lineTo(x - 13 * s, y - 12 * s);
+    ctx.closePath(); ctx.fill();
+    // arms: one up with mic, one out
+    var wave = Math.sin(now * (bpm / 60) * Math.PI + idx * 1.3) * 5 * s;
+    ctx.strokeStyle = "#e8b48f"; ctx.lineWidth = 4.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + 6 * s, y - 43 * s); ctx.lineTo(x + 16 * s, y - 56 * s + wave);
+    ctx.moveTo(x - 6 * s, y - 43 * s); ctx.lineTo(x - 15 * s, y - 34 * s - wave);
+    ctx.stroke();
+    ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(x + 17 * s, y - 58 * s + wave, 3.4 * s, 0, 7); ctx.fill();
+    // head + hair
+    ctx.fillStyle = "#3a2438";
+    ctx.beginPath(); ctx.arc(x, y - 52 * s, 9.5 * s, 0, 7); ctx.fill();
+    ctx.fillRect(x - 9.5 * s, y - 52 * s, 4 * s, 20 * s);
+    ctx.fillRect(x + 5.5 * s, y - 52 * s, 4 * s, 20 * s);
+    ctx.fillStyle = "#f2c49b";
+    ctx.beginPath(); ctx.arc(x, y - 51 * s, 7.6 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#3a2438";
+    ctx.beginPath(); ctx.arc(x, y - 54.5 * s, 7.6 * s, Math.PI, 0); ctx.fill();
+    // hair ribbon
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x + 7 * s, y - 59 * s, 3.6 * s, 0, 7); ctx.fill();
+  }
+
+  function drawFloor(now) {
+    var hz = horizonY();
+    ctx.beginPath();
+    var inset = (1 - floorBase()) / 2;
+    ctx.moveTo(W * inset, hz + 14); ctx.lineTo(W * (1 - inset), hz + 14);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fillStyle = "#0e0a18"; ctx.fill();
+    // reflected stage light smeared toward camera
+    ctx.globalCompositeOperation = "lighter";
+    var refl = [sceneColor(0), sceneColor(1), sceneColor(2)];
+    for (var i = 0; i < 3; i++) {
+      var rx = W * (0.38 + i * 0.12) + Math.sin(now * 0.7 + i * 2) * 8;
+      ctx.beginPath();
+      ctx.moveTo(rx - 12, hz + 16); ctx.lineTo(rx + 12, hz + 16);
+      ctx.lineTo(rx + 52, H); ctx.lineTo(rx - 52, H);
+      ctx.closePath();
+      ctx.fillStyle = rgba(refl[i], 0.045); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    // perspective floor seams
+    ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var gx = 0; gx <= 8; gx++) {
+      var top = proj(gx * W / 8, STAGE_H), bot = proj(gx * W / 8, H);
+      ctx.moveTo(top.x, hz + 14); ctx.lineTo(bot.x, H);
+    }
+    for (var row = 1; row <= 6; row++) {
+      var yy = STAGE_H + (H - STAGE_H) * row / 7;
+      var l = proj(0, yy), r2 = proj(W, yy);
+      ctx.moveTo(l.x, l.y); ctx.lineTo(r2.x, r2.y);
+    }
+    ctx.stroke();
+  }
+
+  var HAIR = ["#241d2b", "#3a2a20", "#15131c", "#4a3428", "#2b2b38"];
+  var SKIN = ["#e8b48f", "#d9a37e", "#f2c49b", "#c98f66"];
+
+  function drawFan(c, now) {
+    var q = proj(c.x, c.y), s = q.s;
+    var bob = (c.bounce || 0) * 4.5 * s;
+    var y = q.y - bob;
+    var seed = Math.floor(c.phase * 10);
+    ellipse(q.x, q.y + 2, 15 * s, 4.5 * s, "rgba(0,0,0,0.45)");
+    // legs
+    ctx.strokeStyle = "#1b1826"; ctx.lineWidth = 6 * s; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(q.x - 4 * s, y - 15 * s); ctx.lineTo(q.x - 5 * s, q.y);
+    ctx.moveTo(q.x + 4 * s, y - 15 * s); ctx.lineTo(q.x + 5 * s, q.y);
+    ctx.stroke();
+    // torso (back view); a few in bright happi
+    var shirt = c.phase > 4.6 ? (seed % 2 ? "#c2336b" : "#2456a8") : c.shirt;
+    ctx.fillStyle = shirt;
+    rrPath(q.x - 11 * s, y - 36 * s, 22 * s, 24 * s, 7 * s); ctx.fill();
+    if (c.phase > 4.6) {
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "900 " + Math.round(10 * s) + "px 'Zen Kaku Gothic New', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("推", q.x, y - 20 * s);
+    }
+    // head + hair (back of head)
+    ctx.fillStyle = SKIN[seed % SKIN.length];
+    ctx.beginPath(); ctx.arc(q.x, y - 42 * s, 7.6 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = HAIR[seed % HAIR.length];
+    ctx.beginPath(); ctx.arc(q.x, y - 44 * s, 7.8 * s, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.fillRect(q.x - 7.8 * s, y - 44 * s, 15.6 * s, 5 * s);
+    // waving arm + penlight
+    var side = seed % 2 ? 1 : -1;
+    var wave = Math.sin(now * (bpm / 60) * Math.PI + c.phase) * 0.55;
+    var hx = q.x + side * (13 + Math.sin(wave) * 7) * s;
+    var hy = y - (50 + Math.cos(wave) * 4) * s;
+    ctx.strokeStyle = SKIN[seed % SKIN.length]; ctx.lineWidth = 4.6 * s;
+    ctx.beginPath(); ctx.moveTo(q.x + side * 9 * s, y - 32 * s); ctx.lineTo(hx, hy); ctx.stroke();
+    var tx = hx + Math.sin(wave) * 15 * s, ty = hy - Math.cos(wave) * 15 * s;
+    drawGlow(tx, ty, 17 * s, c.color, 0.75);
+    ctx.strokeStyle = c.color; ctx.lineWidth = 3.6 * s;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(tx, ty, 1.9 * s, 0, 7); ctx.fill();
+  }
+
+  function drawPickups(now) {
+    pickups.forEach(function (p) {
+      var q = proj(p.x, p.y), s = q.s;
+      var bobY = Math.sin(now * 3.4 + p.phase) * 3 * s;
+      var blink = p.bait && p.life < 2 ? (Math.sin(now * 16) > 0 ? 1 : 0.25) : 1;
+      // floor ring + light pillar so it reads at any depth
+      ctx.globalAlpha = blink;
+      ctx.beginPath(); ctx.ellipse(q.x, q.y, 15 * s, 5 * s, 0, 0, 7);
+      ctx.strokeStyle = rgba(p.color, 0.75); ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(q.x - 5 * s, q.y); ctx.lineTo(q.x + 5 * s, q.y);
+      ctx.lineTo(q.x + 2.4 * s, q.y - 44 * s); ctx.lineTo(q.x - 2.4 * s, q.y - 44 * s);
+      ctx.closePath();
+      ctx.fillStyle = rgba(p.color, 0.13); ctx.fill();
+      drawGlow(q.x, q.y - 20 * s + bobY, 30 * s, p.color, 0.85 * blink);
+      ctx.save();
+      ctx.translate(q.x, q.y - 20 * s + bobY);
+      ctx.rotate(Math.sin(now * 2 + p.phase) * 0.45 + 0.6);
+      ctx.scale(s, s);
+      ctx.fillStyle = "#e8eaf2"; ctx.fillRect(-2, 3, 4, 10);
+      ctx.fillStyle = p.color; rrPath(-3.2, -16, 6.4, 19, 3); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(-1.1, -15, 2.2, 17);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function drawPlayer(now) {
+    var p = player;
+    var q = proj(p.x, p.y), s = q.s;
+    var blink = p.invuln > 0 && Math.sin(now * 22) > 0.2;
+    // the light pollution itself: pool + halo
+    var glowR = (40 + p.pens * 13) * s;
+    ellipse(q.x, q.y + 2, glowR * 0.85, glowR * 0.27, "rgba(255,190,90," + clamp(0.08 + p.pens * 0.016, 0, 0.34) + ")");
+    ctx.globalCompositeOperation = "lighter";
+    drawGlow(q.x, q.y - 34 * s, glowR, "#ff9ec4", clamp(0.32 + p.pens * 0.05, 0, 0.95));
+    drawGlow(q.x, q.y - 34 * s, glowR * 0.55, "#ffe9b0", clamp(0.3 + p.pens * 0.045, 0, 0.9));
+    ctx.globalCompositeOperation = "source-over";
+    // marker ring so you never lose yourself in the crowd
+    ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, 19 * s, 6.5 * s, 0, 0, 7);
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(clamp(p.vx / 900, -0.16, 0.16));
+    if (blink) ctx.globalAlpha = 0.35;
+    var speed = Math.hypot(p.vx, p.vy);
+    var bob = beatBounce(now) * 3.4 * s + (speed > 30 ? Math.abs(Math.sin(now * 11)) * 2.4 * s : 0);
+    var stepA = speed > 30 ? Math.sin(now * 11) * 6 * s : 0;
+    // legs
+    ctx.strokeStyle = "#221d30"; ctx.lineWidth = 7 * s; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4.5 * s, -16 * s - bob); ctx.lineTo((-5.5 * s) + stepA, 0);
+    ctx.moveTo(4.5 * s, -16 * s - bob); ctx.lineTo((5.5 * s) - stepA, 0);
+    ctx.stroke();
+    // happi torso
+    ctx.fillStyle = "#ff4d8d";
+    rrPath(-13 * s, -42 * s - bob, 26 * s, 29 * s, 8 * s); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.beginPath();
+    ctx.moveTo(-6 * s, -42 * s - bob); ctx.lineTo(0, -33 * s - bob); ctx.lineTo(6 * s, -42 * s - bob);
+    ctx.lineTo(3 * s, -42 * s - bob); ctx.lineTo(0, -36.5 * s - bob); ctx.lineTo(-3 * s, -42 * s - bob);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 " + Math.round(13 * s) + "px 'Zen Kaku Gothic New', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("光", 0, -21 * s - bob);
+    // arms up, fan of penlights in each hand
+    var shown = Math.min(p.pens, 16);
+    [-1, 1].forEach(function (side) {
+      var hx = side * 17 * s, hy = -52 * s - bob;
+      ctx.strokeStyle = "#e8b48f"; ctx.lineWidth = 5 * s;
+      ctx.beginPath(); ctx.moveTo(side * 10 * s, -38 * s - bob); ctx.lineTo(hx, hy); ctx.stroke();
+      var per = Math.ceil(shown / 2);
+      for (var i = 0; i < per; i++) {
+        var idx = side < 0 ? i * 2 : i * 2 + 1;
+        if (idx >= shown) break;
+        var spread = per > 1 ? (i / (per - 1) - 0.5) * 1.05 : 0;
+        var wave = Math.sin(now * (bpm / 60) * Math.PI + idx * 0.4) * 0.18;
+        var ang = -Math.PI / 2 + side * 0.35 + spread + wave;
+        var tx = hx + Math.cos(ang) * 24 * s, ty = hy + Math.sin(ang) * 24 * s;
+        drawGlow(tx, ty, 15 * s, PEN_COLORS[idx % PEN_COLORS.length], 0.8);
+        ctx.strokeStyle = PEN_COLORS[idx % PEN_COLORS.length];
+        ctx.lineWidth = 4.2 * s;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(tx, ty, 2.1 * s, 0, 7); ctx.fill();
+      }
+    });
+    // head + hachimaki with fluttering tails
+    ctx.fillStyle = "#e8b48f";
+    ctx.beginPath(); ctx.arc(0, -50 * s - bob, 8.6 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#241d2b";
+    ctx.beginPath(); ctx.arc(0, -53 * s - bob, 8.8 * s, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillRect(-8.8 * s, -56.5 * s - bob, 17.6 * s, 4 * s);
+    ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 3.4 * s;
+    var flut = Math.sin(now * 7) * 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(8 * s, -54 * s - bob); ctx.lineTo(15 * s, -46 * s - bob + flut);
+    ctx.moveTo(8 * s, -52 * s - bob); ctx.lineTo(16 * s, -42 * s - bob - flut);
+    ctx.stroke();
+    ctx.restore();
+
+    if (p.pens >= 6) {
+      ctx.font = "800 " + Math.round(12 * Math.min(1.2, s + 0.2)) + "px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center";
+      var label = p.pens + "本";
+      var wdt = ctx.measureText(label).width + 13;
+      var byy = q.y - 92 * s;
+      ctx.fillStyle = "rgba(20,10,28,0.78)";
+      rrPath(q.x - wdt / 2, byy, wdt, 19, 9); ctx.fill();
+      ctx.strokeStyle = "rgba(255,210,63,0.6)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillText(label, q.x, byy + 14);
+    }
+  }
+
+  function drawGuard(g, now) {
+    var q = proj(g.x, g.y), s = q.s;
+    // flashlight cone on the floor
+    var ahead = proj(g.x + Math.cos(g.face) * (g.mode === "chase" ? 105 : 78),
+                     g.y + Math.sin(g.face) * (g.mode === "chase" ? 105 : 78));
+    ctx.globalCompositeOperation = "lighter";
+    ctx.beginPath();
+    ctx.moveTo(q.x, q.y - 26 * s);
+    ctx.lineTo(ahead.x - 30 * s, ahead.y);
+    ctx.lineTo(ahead.x + 30 * s, ahead.y);
+    ctx.closePath();
+    ctx.fillStyle = g.mode === "chase" ? "rgba(255,244,190,0.16)" : "rgba(255,244,190,0.09)";
+    ctx.fill();
+    ellipse(ahead.x, ahead.y, 32 * s, 10 * s, "rgba(255,244,190,0.12)");
+    ctx.globalCompositeOperation = "source-over";
+    if (g.mode === "chase") {
+      ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, (24 + Math.sin(now * 10) * 3) * s, 8 * s, 0, 0, 7);
+      ctx.strokeStyle = "rgba(229,50,62,0.8)"; ctx.lineWidth = 2.2; ctx.stroke();
+    }
+    ellipse(q.x, q.y + 2, 16 * s, 5 * s, "rgba(0,0,0,0.5)");
+
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(clamp(g.vx / 1100, -0.13, 0.13));
+    var bob = Math.abs(Math.sin(g.step)) * 2.6 * s;
+    var stepA = Math.sin(g.step) * 6 * s;
+    // legs
+    ctx.strokeStyle = "#141a2c"; ctx.lineWidth = 7 * s; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4.5 * s, -16 * s - bob); ctx.lineTo(-5.5 * s + stepA, 0);
+    ctx.moveTo(4.5 * s, -16 * s - bob); ctx.lineTo(5.5 * s - stepA, 0);
+    ctx.stroke();
+    // staff jacket (back view)
+    ctx.fillStyle = "#1d2a4a";
+    rrPath(-13 * s, -43 * s - bob, 26 * s, 30 * s, 8 * s); ctx.fill();
+    ctx.strokeStyle = g.mode === "chase" ? "#e5323e" : "rgba(120,150,220,0.5)";
+    ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 " + Math.max(6, Math.round(8 * s)) + "px 'Zen Kaku Gothic New', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("STAFF", 0, -27 * s - bob);
+    ctx.font = "700 " + Math.max(5, Math.round(7 * s)) + "px 'Zen Kaku Gothic New', sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.fillText("警備", 0, -18 * s - bob);
+    // arms; red armband on the right
+    ctx.strokeStyle = "#1d2a4a"; ctx.lineWidth = 6 * s;
+    ctx.beginPath();
+    ctx.moveTo(-11 * s, -38 * s - bob); ctx.lineTo(-16 * s, -24 * s - bob + stepA * 0.5);
+    ctx.moveTo(11 * s, -38 * s - bob); ctx.lineTo(16 * s, -24 * s - bob - stepA * 0.5);
+    ctx.stroke();
+    ctx.fillStyle = "#e5323e";
+    ctx.fillRect(11.5 * s, -36 * s - bob - stepA * 0.22, 6 * s, 6.5 * s);
+    // head + cap
+    ctx.fillStyle = "#d9a37e";
+    ctx.beginPath(); ctx.arc(0, -51 * s - bob, 8.4 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = "#141f38";
+    ctx.beginPath(); ctx.arc(0, -54 * s - bob, 8.8 * s, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+    ctx.fillRect(-8.8 * s, -56 * s - bob, 17.6 * s, 3.6 * s);
+    if (g.stun > 0) {
+      ctx.fillStyle = "#ffd23f";
+      ctx.font = "900 " + Math.round(13 * s) + "px sans-serif";
+      ctx.fillText("✦ ✦", 0, -66 * s - bob);
+    }
+    ctx.restore();
+
+    if (g.mode === "chase" && g.lineT <= 0) {
+      ctx.font = "800 " + Math.round(19 * Math.min(1.2, s + 0.25)) + "px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#e5323e";
+      ctx.fillText("!", q.x, q.y - 68 * s - Math.sin(now * 10) * 2);
+    }
+    if (g.lineT > 0 && g.line) {
+      ctx.font = "700 13px 'Zen Kaku Gothic New', sans-serif";
+      var wdt = ctx.measureText(g.line).width + 16;
+      var bx = clamp(q.x - wdt / 2, 6, W - wdt - 6), by = q.y - 98 * s;
+      ctx.fillStyle = "#f6f2fa";
+      rrPath(bx, by, wdt, 24, 8); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(q.x - 5, by + 24); ctx.lineTo(q.x + 5, by + 24); ctx.lineTo(q.x, by + 31);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#1c1226";
+      ctx.textAlign = "center";
+      ctx.fillText(g.line, bx + wdt / 2, by + 16.5);
+    }
+  }
+
+  /* ---------------- main loop ---------------- */
+  var last = performance.now();
+  function frame(t) {
+    var dt = Math.min(0.033, (t - last) / 1000);
+    last = t;
+    if (state === "playing") update(dt);
+    else if (state === "menu") {
+      // idle attract mode: crowd waves, spotlights drift
+      elapsed += dt;
+      if (!player) reset();
+      spots.forEach(function (s) {
+        s.x = W * (0.5 + 0.34 * Math.sin(elapsed * 0.22 + s.phase));
+        s.y = H * (0.55 + 0.26 * Math.cos(elapsed * 0.17 + s.phase * 1.7));
+        s.r = Math.max(50, Math.min(84, Math.min(W, H) * 0.16));
+      });
+      updateCrowd(dt, (elapsed * bpm / 60) % 1);
+      guards.forEach(function (g) {
+        var a = Math.atan2(g.ty - g.y, g.tx - g.x);
+        g.vx += (Math.cos(a) * 70 - g.vx) * dt * 2;
+        g.vy += (Math.sin(a) * 70 - g.vy) * dt * 2;
+        g.x += g.vx * dt; g.y += g.vy * dt;
+        if (dist2(g.x, g.y, g.tx, g.ty) < 900) { g.tx = rnd(50, W - 50); g.ty = rnd(STAGE_H + 56, H - 50); }
+        if (Math.hypot(g.vx, g.vy) > 16) g.face = Math.atan2(g.vy, g.vx);
+        g.step += Math.hypot(g.vx, g.vy) * dt * 0.055;
+      });
+      updateFx(dt);
+    } else if (state === "over") {
+      updateCrowd(dt, (t / 1000 * bpm / 60) % 1);
+      updateFx(dt);
+    }
+    draw(t / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && state === "playing") pauseGame();
+  });
+
+  resize();
+  reset();
+  state = "menu";
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
