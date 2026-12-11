@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>光害シミュレーター — Light Pollution Simulator</title>
-<meta name="description" content="No score, no ejection. Wander a packed idol live house, assemble a flat fan of modified penlights, raise it overhead and twist your wrist side to side. 非公式ファンメイドシミュレーター。" />
+<meta name="description" content="Wander a packed idol live house, assemble a flat fan of modified penlights and raise it overhead — or switch on wanted mode: earn score under a GTA-style star system, disassemble to hide, and don't get caught at ★5. 非公式ファンメイドシミュレーター。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="光害シミュレーター — Light Pollution Simulator" />
 <meta property="og:description" content="No score, no ejection. Wander a packed idol live house, assemble a flat fan of modified penlights, raise it overhead and twist your wrist side to side. 非公式ファンメイドシミュレーター。" />
@@ -79,6 +79,48 @@
     text-shadow: 0 2px 10px rgba(0,0,0,.8); white-space: nowrap;
   }
   #spot-tag.on { opacity: 1; }
+
+  /* ---------- wanted mode HUD: GTA stars + score ---------- */
+  #wanted-hud {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6;
+    display: none; min-width: 196px; text-align: center; pointer-events: none;
+    background: rgba(26,14,34,.66); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 14px; padding: 6px 16px 9px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  #wanted-hud.on { display: block; }
+  #wanted-stars { font-size: 21px; line-height: 1.15; letter-spacing: 4px; color: #454b63; }
+  #wanted-stars .lit { color: #ffd23f; text-shadow: 0 0 12px rgba(255,210,63,.85); }
+  #wanted-hud.max #wanted-stars .lit { color: #ff3b47; text-shadow: 0 0 14px rgba(255,59,71,.9); }
+  /* GTA tell: stars flash while you're hidden and heat is draining */
+  #wanted-hud.hiding #wanted-stars { animation: wanted-flash .55s steps(2, start) infinite; }
+  @keyframes wanted-flash { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) {
+    #wanted-hud.hiding #wanted-stars { animation: none; opacity: .55; }
+  }
+  #wanted-score {
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
+    line-height: 1.25; font-variant-numeric: tabular-nums;
+  }
+  #wanted-score small { font-size: 10px; letter-spacing: .14em; color: #a793bd; margin-right: 6px; }
+  #wanted-rate { color: #2ee6e6; font-size: 12px; margin-left: 7px; }
+  #wanted-heat { height: 4px; border-radius: 999px; background: rgba(255,255,255,.14); margin-top: 5px; overflow: hidden; }
+  #wanted-heat-fill { height: 100%; width: 0%; background: #ffd23f; border-radius: 999px; }
+  #wanted-hud.max #wanted-heat-fill { background: #ff3b47; }
+  @media (max-width: 560px) {
+    #wanted-hud { top: 56px; min-width: 172px; padding: 4px 12px 7px; }
+    #wanted-stars { font-size: 17px; letter-spacing: 3px; }
+    #wanted-score { font-size: 14px; }
+  }
+
+  /* game over after the slam */
+  .final-score-label { font-size: 11px; font-weight: 900; letter-spacing: .3em; color: #a793bd; margin-top: 14px; }
+  .final-score {
+    font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800;
+    font-size: clamp(40px, 10vw, 56px); line-height: 1.1; color: #ffd23f;
+    font-variant-numeric: tabular-nums; text-shadow: 0 0 26px rgba(255,210,63,.4);
+  }
+  #over-screen .ghost-btn { margin-top: 12px; }
 
   /* ---------- touch buttons ---------- */
   #touch-btns {
@@ -363,6 +405,19 @@
   .edit-sec:last-child { margin-bottom: 2px; }
   .edit-label { font-size: 13px; font-weight: 900; margin-bottom: 8px; }
   .edit-label span { color: #a793bd; font-weight: 700; font-size: 11.5px; margin-left: 6px; }
+  /* game mode picker: sandbox vs GTA-star wanted mode */
+  .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-btn {
+    border-radius: 12px; cursor: pointer; text-align: left; padding: 11px 13px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+    color: #e8dff2; font-family: inherit; min-height: 64px;
+  }
+  .mode-btn b { display: block; font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px; line-height: 1.25; }
+  .mode-btn span { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 700; line-height: 1.45; color: #a793bd; }
+  .mode-btn.on { border-color: #ffd23f; background: rgba(255,210,63,.13); }
+  .mode-btn.on span { color: #ffe9b0; }
+  #mode-wanted.on { border-color: #ff3b47; background: rgba(255,59,71,.13); }
+  #mode-wanted.on span { color: #ffc9cd; }
   .count-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
   .count-btn {
     height: 44px; border-radius: 10px; cursor: pointer;
@@ -500,6 +555,10 @@
   }
   .assemble-btn:active { transform: scale(.97); }
   .assemble-btn.assembling { cursor: default; border-color: rgba(255,255,255,.4); }
+  /* assembled: the same pill becomes the disassemble-to-hide button */
+  .assemble-btn.disassemble { border-color: #2ee6e6; width: 196px; }
+  .assemble-btn.disassemble .assemble-text small { color: #a8f4f4; }
+  .assemble-btn.disassembling { cursor: default; border-color: rgba(255,255,255,.4); }
   .assemble-fill {
     position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
     background: rgba(255,61,127,.55);
@@ -558,7 +617,13 @@
     </div>
   </div>
 
-  <div id="hint"><b>WASD</b> move · <b>drag</b> look · <b>E</b> assemble · <b>F</b> 光害 on/off · <b>Space</b> jump · <b>C</b> camera</div>
+  <div id="wanted-hud" aria-live="off">
+    <div id="wanted-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+    <div id="wanted-score"><small>SCORE</small><span id="wanted-score-v">0</span><span id="wanted-rate"></span></div>
+    <div id="wanted-heat"><div id="wanted-heat-fill"></div></div>
+  </div>
+
+  <div id="hint"><b>WASD</b> move · <b>drag</b> look · <b>E</b> 組立/分解 assemble/disassemble · <b>F</b> 光害 on/off · <b>Space</b> jump · <b>C</b> camera</div>
 
   <div id="joy-hint"><span>移動<small>DRAG</small></span></div>
   <div id="touch-btns">
@@ -592,17 +657,17 @@
       </div>
       <div class="jp-title">光害シミュレーター</div>
       <h1>Light Pollution <span class="glow">Simulator</span></h1>
-      <p class="sub">No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.</p>
+      <p class="sub" id="start-sub">No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.</p>
       <div class="rules">
-        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). It sits dark in your hand until you press <b>光害</b> — then it's up overhead, flashing while you twist your wrist side to side. Press again to switch it off and lower it.</span></div>
+        <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). Dark in hand until <b>光害</b> raises it overhead, flashing as you twist your wrist side to side. <b>分解する</b> disassembles it to hide.</span></div>
         <div class="rule"><span class="num">2</span><span class="ric">◎</span><span><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
-        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for your song, idol count, crowd density, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
-        <div class="rule"><span class="num">4</span><span class="ric">↩</span><span>Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for game mode, your song, idol count, crowd density, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
+        <div class="rule"><span class="num">4</span><span class="ric">↩</span><span id="rule-mode">Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
       </div>
       <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
       <div class="scene-summary"></div>
       <button class="big-btn" id="btn-start">入場する — Start</button>
-      <div class="keys"><span class="keys-kb"><b>WASD</b> move &nbsp;<b>drag</b> look &nbsp;<b>E</b> assemble &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> jump &nbsp;<b>C</b> camera</span><span class="keys-touch">Left thumb drags to move, right thumb drags to look.<br><b>組み立てる</b> assembles the light, <b>光害</b> raises it, <b>視点</b> switches camera.</span></div>
+      <div class="keys"><span class="keys-kb"><b>WASD</b> move &nbsp;<b>drag</b> look &nbsp;<b>E</b> 組立/分解 &nbsp;<b>F</b> 光害 &nbsp;<b>Space</b> jump &nbsp;<b>C</b> camera</span><span class="keys-touch">Left thumb drags to move, right thumb drags to look.<br><b>組み立てる</b> assembles the light, <b>分解する</b> hides it, <b>光害</b> raises it, <b>視点</b> switches camera.</span></div>
       <div class="disclaimer">非公式ファンメイド · Unofficial fan-made simulator — not affiliated with any group, artist or venue.</div>
     </div>
   </div>
@@ -616,6 +681,23 @@
       <button class="big-btn" id="btn-resume">Resume</button>
       <button class="ghost-btn" id="btn-edit-pause" type="button" style="margin-top:12px">✎ シーン編集 — Edit scene</button>
       <div class="scene-summary"></div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="over-screen">
+    <div class="panel">
+      <div class="jp-title">退場！</div>
+      <h1>Game Over</h1>
+      <p class="sub" style="margin-bottom:0">★5で捕まった。警備に叩きつけられて、光害はここまで。<br>Caught at max stars — security slammed you.</p>
+      <div class="final-score-label">SCORE</div>
+      <div class="final-score" id="final-score">0</div>
+      <div class="final-stats">
+        <div><div class="v" id="final-stars">★5</div><div class="k">MAX STARS</div></div>
+        <div><div class="v" id="final-lit">0:00</div><div class="k">LIGHT OUT</div></div>
+        <div><div class="v" id="final-time">0:00</div><div class="k">SURVIVED</div></div>
+      </div>
+      <button class="big-btn" id="btn-retry" type="button">もう一度 — Retry</button>
+      <button class="ghost-btn" id="btn-menu" type="button">メニューに戻る — Menu</button>
+      <div id="best-line"></div>
     </div>
   </div>
   <div class="overlay hidden" id="edit-screen">
@@ -635,6 +717,13 @@
           <button class="yt-load" type="button">Load</button>
         </div>
         <div class="yt-status" role="status"></div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label">ゲームモード<span>Game mode</span></div>
+        <div class="mode-row" id="mode-row">
+          <button class="mode-btn" id="mode-sandbox" type="button" data-mode="sandbox" aria-pressed="true"><b>のんびり Sandbox</b><span>No score, no ejection. Security just stares.</span></button>
+          <button class="mode-btn" id="mode-wanted" type="button" data-mode="wanted" aria-pressed="false"><b>★ 警備 Wanted</b><span>Stars and score; disassemble to hide. Caught at ★5: slammed.</span></button>
+        </div>
       </div>
       <div class="edit-sec">
         <div class="edit-label">アイドル人数<span>Idols</span></div>
@@ -707,7 +796,8 @@
   var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
   /* the scene being edited: idol count + member colors (all 8 slots are
      kept, so shrinking then regrowing the group restores their colors) */
-  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45 }; // crowd/kujaku = 0..100
+  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, mode: "sandbox" }; // crowd/kujaku = 0..100; mode: sandbox | wanted
+  function isWanted() { return sceneCfg.mode === "wanted"; }
   var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
   function sceneColor(i) { return sceneCfg.colors[((i % sceneCfg.count) + sceneCfg.count) % sceneCfg.count]; }
   var GUARD_LINES = ["光害です！", "ペンライト下げて！", "ちょっと待って！", "明るすぎます！", "お客様！", "まぶしい！"];
@@ -1476,6 +1566,7 @@
     pool.renderOrder = 3;
     g.add(pool);
     g.scale.setScalar(1.06);
+    g.rotation.order = "YXZ"; // yaw outside, slam pitch inside
     scene3.add(g);
     return { group: g, body: body, handPen: handPen, handAnchor: handAnchor, happiMat: happiMat, gadget: gadget, feathers: feathers, halo: halo, core: core, light: light, ring: ring, pool: pool, tails: tails };
   }
@@ -1624,7 +1715,25 @@
   }
 
   /* ---------------- state ---------------- */
-  var state = "menu"; // menu | playing | paused
+  var state = "menu"; // menu | playing | paused | slammed | over
+  /* wanted mode: GTA-style heat. Stars come from heat thresholds;
+     the light being out raises heat (brighter = faster) and pays
+     score at 50/s per star level (★0 counts as level 1). Heat only
+     drains while the light is away — fastest fully disassembled,
+     slowest held dark in the hand — and drains slower the more
+     stars you carry, so a hot run is hard to shake. Guards chase
+     harder every star; caught below ★5 they shove you down and
+     force the light off, caught at ★5 they slam you: game over. */
+  var STAR_HEAT = [18, 65, 140, 240, 360]; // heat needed for ★1..★5
+  var HEAT_MAX = 360;
+  var wanted = null, slam = null, bestScore = 0;
+  function resetWanted() {
+    wanted = {
+      heat: 0, stars: 0, peakStars: 0, score: 0, rate: 0, litTime: 0,
+      seen: false, hiding: false, catchCd: 0, lastX: 0, lastZ: 6.5
+    };
+  }
+  resetWanted();
   var player, guards, crowd, spots;
   var elapsed, song, bpm, beatT, beatCount;
   var guardT, shake, flashRed;
@@ -1700,8 +1809,12 @@
     player = {
       x: 0, z: 6.5, vx: 0, vz: 0, face: 0, rot: 0,
       assembled: false, assembling: false, assembleT: 0, assembleLast: 0,
-      gadgetOn: false, gadgetT: 0, jumpY: 0, jumpV: 0
+      disassembling: false, disassembleT: 0, disassembleLast: 0,
+      gadgetOn: false, gadgetT: 0, jumpY: 0, jumpV: 0,
+      slamY: 0, slamRotX: 0
     };
+    resetWanted();
+    slam = null;
     if (guards) guards.forEach(function (g) { scene3.remove(g.mesh.group); g.bubble.remove(); });
     guards = [];
     clearFloaters();
@@ -1725,7 +1838,7 @@
       x: side * (ARENA.halfW + 1.6), z: rnd(-4, 11), vx: 0, vz: 0,
       face: side < 0 ? Math.PI / 2 : -Math.PI / 2, rot: 0, mode: "patrol",
       tx: rnd(-ARENA.halfW + 2, ARENA.halfW - 2), tz: rnd(ARENA.zMin + 2, ARENA.zMax - 2),
-      line: "", lineT: 0, lineCd: 0, step: rnd(0, 6),
+      line: "", lineT: 0, lineCd: 0, step: rnd(0, 6), stunT: 0,
       mesh: buildGuardMesh(), bubble: bubble
     });
   }
@@ -1823,7 +1936,7 @@
         g.bubble.className = "bubble";
         g.bubble.textContent = g.line;
         placeLabel(g.bubble, g.x, 2.75, g.z);
-      } else if (g.mode === "watch" && state === "playing") {
+      } else if ((g.mode === "watch" || g.mode === "chase") && state === "playing") {
         g.bubble.className = "bubble bang";
         g.bubble.textContent = "!";
         placeLabel(g.bubble, g.x, 2.6, g.z);
@@ -1848,13 +1961,15 @@
     keys[k] = true;
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(k) >= 0) e.preventDefault();
     if (state === "playing") {
-      if (k === "e") startAssemble();
+      if (k === "e" || k === "r" || k === "x") toggleAssemble();
       if (k === "f" || k === "g") toggleGadget();
       if (k === " ") tryJump();
       if (k === "c" || k === "v") toggleCamera();
       if (k === "p" || k === "escape") pauseGame();
     } else if (state === "paused" && (k === "p" || k === "escape" || k === " ")) resumeGame();
     else if (state === "menu" && (k === " " || k === "enter")) startGame();
+    else if (state === "over" && (k === " " || k === "enter")) startGame();
+    else if (state === "over" && k === "escape") goMenu();
   });
   window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
 
@@ -1905,15 +2020,45 @@
     var el = $(id);
     el.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
   }
-  bindBtn("btn-assemble", function () { if (state === "playing") startAssemble(); });
+  bindBtn("btn-assemble", function () { if (state === "playing") toggleAssemble(); });
   bindBtn("btn-gadget", function () { if (state === "playing") toggleGadget(); });
   bindBtn("btn-jump", function () { if (state === "playing") tryJump(); });
   bindBtn("btn-camera", function () { if (state === "playing") toggleCamera(); });
 
   /* ---------------- actions ---------------- */
   var ASSEMBLE_SECONDS = 10;
+  var DISASSEMBLE_SECONDS = 2.5; // quick enough to hide, slow enough to sweat
+  function toggleAssemble() {
+    if (!player || player.assembling || player.disassembling) return;
+    if (player.assembled) startDisassemble();
+    else startAssemble();
+  }
+  function startDisassemble() {
+    if (!player || !player.assembled || player.disassembling) return;
+    // light dies the moment you start taking it apart; the 2.5s of
+    // fumbling with parts is when security can still grab you
+    player.gadgetOn = false;
+    player.disassembling = true;
+    player.disassembleT = 0;
+    player.disassembleLast = performance.now();
+    buzz(12);
+    floater(player.x, player.z, "分解中…隠れろ", "#2ee6e6", 17, 2.9);
+    beep(740, 0.12, "triangle", 0.05, 440);
+    updateHUD();
+  }
+  function finishDisassemble() {
+    player.disassembling = false;
+    player.assembled = false;
+    player.gadgetOn = false;
+    player.gadgetT = 0;
+    buzz([14, 40, 14]);
+    floater(player.x, player.z, isWanted() && wanted.stars > 0 ? "隠れた！熱を冷ませ" : "分解完了", "#2ee6e6", 18, 2.9);
+    beep(587, 0.12, "triangle", 0.06);
+    setTimeout(function () { beep(880, 0.18, "triangle", 0.06); }, 110);
+    updateHUD();
+  }
   function startAssemble() {
-    if (!player || player.assembled || player.assembling) return;
+    if (!player || player.assembled || player.assembling || player.disassembling) return;
     player.assembling = true;
     player.assembleT = 0;
     player.assembleLast = performance.now();
@@ -1934,6 +2079,11 @@
     updateHUD();
   }
   function toggleGadget() {
+    if (player.disassembling) {
+      floater(player.x, player.z, "分解中…", "#2ee6e6", 16, 2.9);
+      beep(330, 0.14, "triangle", 0.05);
+      return;
+    }
     if (!player.assembled) {
       // nothing to switch on yet: point at the assemble button
       floater(player.x, player.z, player.assembling ? "組み立て中…" : "まず組み立てて！", "#ffd23f", 16, 2.9);
@@ -1959,7 +2109,7 @@
     updateHUD();
   }
   function tryJump() {
-    if (player.jumpY > 0.01) return;
+    if (player.jumpY > 0.01 || player.disassembling) return;
     player.jumpV = 6.4;
     buzz(8);
     beep(440, 0.14, "sine", 0.04, 760);
@@ -2005,14 +2155,28 @@
     document.body.classList.add("playing");
     $("start-screen").classList.add("hidden");
     $("pause-screen").classList.add("hidden");
+    $("over-screen").classList.add("hidden");
     floater(0, 0, "開演！", "#ffd23f", 30, 3.4);
+    if (isWanted()) floater(0, 3, "★ 警備モード — 光害で稼げ、★5で捕まるな", "#ffd23f", 17, 3.2);
     beep(660, 0.14, "triangle", 0.07); setTimeout(function () { beep(990, 0.2, "triangle", 0.07); }, 130);
+    updateHUD();
+  }
+  function goMenu() {
+    reset(); state = "menu";
+    document.body.classList.remove("playing");
+    $("over-screen").classList.add("hidden");
+    $("pause-screen").classList.add("hidden");
+    $("start-screen").classList.remove("hidden");
+    updateHUD();
+    updateSceneSummary();
   }
   function pauseGame() { if (state !== "playing") return; state = "paused"; document.body.classList.remove("playing"); joy.active = false; joy.dx = joy.dy = 0; ytPause(); $("pause-screen").classList.remove("hidden"); }
-  function resumeGame() { if (state !== "paused") return; state = "playing"; if (player && player.assembling) player.assembleLast = performance.now(); document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
+  function resumeGame() { if (state !== "paused") return; state = "playing"; if (player && player.assembling) player.assembleLast = performance.now(); if (player && player.disassembling) player.disassembleLast = performance.now(); document.body.classList.add("playing"); ytPlay(false); $("pause-screen").classList.add("hidden"); }
   $("btn-start").addEventListener("click", startGame);
+  $("btn-retry").addEventListener("click", startGame);
+  $("btn-menu").addEventListener("click", goMenu);
   $("btn-resume").addEventListener("click", resumeGame);
-  $("btn-pause").addEventListener("click", function () { state === "playing" ? pauseGame() : resumeGame(); });
+  $("btn-pause").addEventListener("click", function () { if (state === "playing") pauseGame(); else if (state === "paused") resumeGame(); });
   $("btn-mute").addEventListener("click", function () {
     muted = !muted;
     ytSetMuted();
@@ -2216,9 +2380,36 @@
 
   /* ---------------- edit scene menu ---------------- */
   function updateSceneSummary() {
-    var text = "アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    var text = (isWanted() ? "★警備モード" : "のんびり") + " · アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
     document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
   }
+  function updateModeUI() {
+    document.querySelectorAll("#mode-row .mode-btn").forEach(function (b) {
+      var on = b.dataset.mode === sceneCfg.mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (isWanted()) {
+      $("start-sub").textContent = "Wanted mode: the light earns score, every star pays more — and at ★5 security slams you. Game over.";
+      $("rule-mode").innerHTML = "Guards chase harder every star. <b>分解する</b> to hide and lose heat — stars flash while you cool off. Caught at <b>★5</b>: slammed, game over, final score shown.";
+    } else {
+      $("start-sub").textContent = "No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.";
+      $("rule-mode").textContent = "Wander the floor, jump on the beat, let security notice you. That's the whole simulator. (Want stakes? Edit scene → ★ 警備 Wanted.)";
+    }
+  }
+  $("mode-row").addEventListener("click", function (e) {
+    var b = e.target.closest(".mode-btn"); if (!b) return;
+    if (sceneCfg.mode === b.dataset.mode) return;
+    sceneCfg.mode = b.dataset.mode;
+    // switching mid-run starts the heat from zero either way
+    resetWanted();
+    if (guards) guards.forEach(function (g) { g.mode = "patrol"; g.stunT = 0; });
+    updateModeUI();
+    updateSceneSummary();
+    updateHUD();
+    beep(isWanted() ? 1180 : 660, 0.1, "square", 0.04);
+    if (isWanted()) setTimeout(function () { beep(880, 0.12, "square", 0.04); }, 110);
+  });
   function slotTextColor(hex) {
     var n = parseInt(hex.slice(1), 16);
     var lum = 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255);
@@ -2262,6 +2453,7 @@
       sw.classList.toggle("on", sw.dataset.color === sceneCfg.colors[selectedIdol]);
     });
     $("custom-color").value = sceneCfg.colors[selectedIdol];
+    updateModeUI();
     syncCrowdUI();
     syncKujakuUI();
     updateSceneSummary();
@@ -2348,28 +2540,250 @@
     gb.classList.toggle("locked", !(player && player.assembled));
     $("gadget-state").textContent =
       player && player.gadgetOn ? "点灯中 ON" :
+      player && player.disassembling ? "分解中…" :
       player && player.assembled ? "手持ち OFF" :
       player && player.assembling ? "組み立て中…" : "未組立";
     $("camera-state").textContent = camMode === "fp" ? "一人称 FP" : "会場 CAM";
     updateAssembleUI();
+    updateWantedHUD();
+  }
+  function updateWantedHUD() {
+    var hud = $("wanted-hud");
+    var show = isWanted() && (state === "playing" || state === "paused" || state === "slammed");
+    hud.classList.toggle("on", show);
+    if (!show) return;
+    hud.classList.toggle("max", wanted.stars >= 5);
+    hud.classList.toggle("hiding", wanted.hiding && wanted.stars > 0);
+    var starEls = $("wanted-stars").children;
+    for (var i = 0; i < starEls.length; i++) {
+      starEls[i].classList.toggle("lit", i < wanted.stars);
+    }
+    $("wanted-score-v").textContent = Math.floor(wanted.score).toLocaleString("en-US");
+    $("wanted-rate").textContent = wanted.rate > 0 ? "+" + wanted.rate + "/s" : "";
+    $("wanted-heat-fill").style.width = (clamp(wanted.heat / HEAT_MAX, 0, 1) * 100).toFixed(1) + "%";
   }
   function updateAssembleUI() {
     var ab = $("btn-assemble");
-    if (player && player.assembled) { ab.classList.add("hidden"); return; }
     ab.classList.remove("hidden");
-    if (player && player.assembling) {
+    if (player && player.disassembling) {
+      var dpct = clamp(player.disassembleT / DISASSEMBLE_SECONDS, 0, 1);
+      ab.classList.remove("assembling", "disassemble");
+      ab.classList.add("disassembling");
+      $("assemble-fill").style.width = (dpct * 100).toFixed(1) + "%";
+      $("assemble-main").textContent = "分解中… " + Math.floor(dpct * 100) + "%";
+      $("assemble-sub").textContent = "DISASSEMBLING · 残り " +
+        Math.max(0, DISASSEMBLE_SECONDS - player.disassembleT).toFixed(1) + "s";
+    } else if (player && player.assembled) {
+      ab.classList.remove("assembling", "disassembling");
+      ab.classList.add("disassemble");
+      $("assemble-fill").style.width = "0%";
+      $("assemble-main").textContent = "分解する";
+      $("assemble-sub").textContent = isWanted() ? "DISASSEMBLE · HIDE, LOSE HEAT" : "DISASSEMBLE · PUT IT AWAY";
+    } else if (player && player.assembling) {
       var pct = clamp(player.assembleT / ASSEMBLE_SECONDS, 0, 1);
+      ab.classList.remove("disassemble", "disassembling");
       ab.classList.add("assembling");
       $("assemble-fill").style.width = (pct * 100).toFixed(1) + "%";
       $("assemble-main").textContent = "組み立て中… " + Math.floor(pct * 100) + "%";
       $("assemble-sub").textContent = "ASSEMBLING · 残り " +
         Math.max(0, ASSEMBLE_SECONDS - player.assembleT).toFixed(1) + "s";
     } else {
-      ab.classList.remove("assembling");
+      ab.classList.remove("assembling", "disassemble", "disassembling");
       $("assemble-fill").style.width = "0%";
       $("assemble-main").textContent = "組み立てる";
       $("assemble-sub").textContent = "ASSEMBLE THE LIGHT · 10s";
     }
+  }
+
+  /* ---------------- wanted mode ---------------- */
+  function starsForHeat(heat) {
+    var s = 0;
+    for (var i = 0; i < STAR_HEAT.length; i++) if (heat >= STAR_HEAT[i]) s = i + 1;
+    return s;
+  }
+  var STAR_LINES = ["", "★1 警備が気づいた", "★2 追ってくる！", "★3 警備増員！", "★4 本気だ、隠れろ", "★5 捕まるな！叩きつけられる"];
+  function syncStars() {
+    var next = starsForHeat(wanted.heat);
+    if (next === wanted.stars) return;
+    var rose = next > wanted.stars;
+    wanted.stars = next;
+    wanted.peakStars = Math.max(wanted.peakStars, next);
+    if (rose) {
+      floater(player.x, player.z, STAR_LINES[next], next >= 5 ? "#ff3b47" : "#ffd23f", next >= 4 ? 22 : 19, 3.6);
+      beep(1180, 0.09, "square", 0.045);
+      setTimeout(function () { beep(880, 0.13, "square", 0.045); }, 100);
+      buzz(next >= 5 ? [30, 50, 30, 50, 30] : 25);
+      // reinforcements pour in through the side doors as stars climb
+      var target = next >= 5 ? 5 : next >= 4 ? 4 : next >= 2 ? 3 : 2;
+      while (guards.length < target) {
+        addGuard();
+        floater(0, -2, "警備増員！", "#ff8a92", 16, 3.4);
+      }
+    } else if (next === 0) {
+      floater(player.x, player.z, "逃げ切った！", "#2ee6e6", 20, 3.4);
+      beep(784, 0.14, "triangle", 0.06);
+      setTimeout(function () { beep(1047, 0.2, "triangle", 0.06); }, 120);
+    } else {
+      floater(player.x, player.z, "★" + next + " まで冷えた", "#2ee6e6", 16, 3.4);
+    }
+    updateHUD();
+  }
+  function updateWanted(dt) {
+    if (!isWanted()) { wanted.rate = 0; wanted.hiding = false; return; }
+    wanted.catchCd = Math.max(0, wanted.catchCd - dt);
+    var lit = player.gadgetOn && player.gadgetT > 0.45;
+    // can security see you right now? A lit fan is visible venue-wide;
+    // a dark fan in hand only up close; disassembled, only face to face.
+    var seeDist = lit ? 999 : player.assembled ? 7 :
+      (player.assembling || player.disassembling) ? 5.5 : 3.4;
+    wanted.seen = false;
+    guards.forEach(function (g) {
+      if (g.stunT <= 0 && dist2(g.x, g.z, player.x, player.z) < seeDist * seeDist) wanted.seen = true;
+    });
+    if (lit) {
+      wanted.lastX = player.x; wanted.lastZ = player.z;
+      wanted.litTime += dt;
+      // brighter kujaku, faster heat: 失明級 is a confession
+      var kt = clamp(sceneCfg.kujaku, 0, 100) / 100;
+      wanted.heat = clamp(wanted.heat + (8 + kt * 8) * dt, 0, HEAT_MAX);
+      wanted.rate = 50 * (wanted.stars + 1); // ★0: +50/s … ★5: +300/s
+      wanted.score += wanted.rate * dt;
+      wanted.hiding = false;
+    } else {
+      wanted.rate = 0;
+      // heat drains only with the light away, and slower per star:
+      // disassembled cools fastest, held dark in hand barely at all,
+      // and being stared at slows the cooling to a crawl
+      var base = player.assembled && !player.disassembling ? 4.5 :
+        (player.assembling || player.disassembling) ? 7 : 13;
+      var drain = base / (1 + wanted.stars * 0.5);
+      if (wanted.seen && wanted.stars > 0) drain *= 0.35;
+      wanted.hiding = wanted.heat > 0 && !wanted.seen;
+      wanted.heat = clamp(wanted.heat - drain * dt, 0, HEAT_MAX);
+    }
+    syncStars();
+    updateWantedHUD(); // score ticks every frame, not at the 4 Hz HUD rate
+  }
+  function guardCatch(g) {
+    if (wanted.stars >= 5) { startSlam(g); return; }
+    // below max: shoved down, light forced off, build interrupted —
+    // the guard is stunned long enough for you to run or disassemble
+    wanted.catchCd = 3;
+    g.stunT = 2.2;
+    g.mode = "stunned";
+    g.line = "下げなさい！"; g.lineT = 1.7;
+    player.gadgetOn = false;
+    if (player.assembling) { player.assembling = false; player.assembleT = 0; }
+    if (player.disassembling) { player.disassembling = false; player.disassembleT = 0; }
+    var dx = player.x - g.x, dz = player.z - g.z;
+    var d = Math.max(0.2, Math.hypot(dx, dz));
+    player.vx += dx / d * 7.5;
+    player.vz += dz / d * 7.5;
+    wanted.heat = clamp(wanted.heat - 45, 0, HEAT_MAX);
+    shake = Math.max(shake, 0.35);
+    flashRed = 1;
+    buzz([40, 30, 40]);
+    beep(220, 0.22, "square", 0.07, 110);
+    floater(player.x, player.z, "取り押さえられた！", "#ff3b47", 20, 3.4);
+    burst(player.x, player.z, "#ff8a92", 14, 3, 1.6);
+    syncStars();
+    updateHUD();
+  }
+  function startSlam(g) {
+    state = "slammed";
+    document.body.classList.remove("playing");
+    joy.active = false; joy.dx = joy.dy = 0;
+    player.gadgetOn = false;
+    player.assembling = false; player.disassembling = false;
+    player.vx = player.vz = 0; player.jumpY = 0; player.jumpV = 0;
+    var dx = player.x - g.x, dz = player.z - g.z;
+    var d = Math.max(0.2, Math.hypot(dx, dz));
+    dx /= d; dz /= d;
+    slam = {
+      t: 0, guard: g, impacted: false,
+      x: player.x, z: player.z, dx: dx, dz: dz
+    };
+    // face the slam direction, guard right behind; camera swings to a
+    // side view so the whole arc reads, even from first person
+    player.face = player.rot = Math.atan2(-dx, -dz);
+    g.face = g.rot = Math.atan2(-dx, -dz);
+    g.mode = "slam"; g.line = "御用！"; g.lineT = 1.6;
+    camMode = "venue";
+    lookYaw = Math.atan2(-dz, dx);
+    lookPitch = 0;
+    floater(player.x, player.z, "御用！", "#ff3b47", 30, 3.6);
+    beep(1180, 0.1, "square", 0.06);
+    setTimeout(function () { beep(880, 0.16, "square", 0.06); }, 110);
+    buzz([30, 40, 30]);
+    updateHUD();
+  }
+  function updateSlam(dt) {
+    if (!slam) return;
+    slam.t += dt;
+    elapsed += dt;
+    var t = slam.t, g = slam.guard;
+    g.lineT = Math.max(0, g.lineT - dt);
+    // guard plants behind the player and hoists, then drives them down
+    var gx = slam.x - slam.dx * 0.85, gz = slam.z - slam.dz * 0.85;
+    var gk = 1 - Math.exp(-dt * 10);
+    g.x += (gx - g.x) * gk;
+    g.z += (gz - g.z) * gk;
+    g.vx = g.vz = 0;
+    // player: lifted overhead (0–0.4s), held (0.4–0.65s),
+    // slammed to the floor in front (0.65–0.92s), prone after
+    var travel, lift, pitch;
+    if (t < 0.4) {
+      var u = t / 0.4, e = u * u * (3 - 2 * u);
+      travel = 0; lift = e * 1.65; pitch = e * 0.55; // leaning back overhead
+    } else if (t < 0.65) {
+      travel = 0; lift = 1.65 + Math.sin((t - 0.4) * 18) * 0.03; pitch = 0.55;
+    } else if (t < 0.92) {
+      var u2 = (t - 0.65) / 0.27, e2 = u2 * u2;
+      travel = e2 * 1.35;
+      lift = 1.65 + (0.22 - 1.65) * e2;
+      pitch = 0.55 + (-Math.PI / 2 - 0.55) * e2;
+    } else {
+      travel = 1.35; lift = 0.22; pitch = -Math.PI / 2;
+    }
+    player.x = clamp(slam.x + slam.dx * travel, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
+    player.z = clamp(slam.z + slam.dz * travel, ARENA.zMin + 0.55, ARENA.zMax - 0.55);
+    player.slamY = lift;
+    player.slamRotX = pitch;
+    player.gadgetT = Math.max(0, player.gadgetT - dt * 2.4);
+    if (!slam.impacted && t >= 0.92) {
+      slam.impacted = true;
+      shake = 0.9;
+      flashRed = 1;
+      buzz([90, 40, 140]);
+      beep(90, 0.4, "sine", 0.2, 32);
+      setTimeout(function () { beep(65, 0.35, "square", 0.08, 30); }, 40);
+      floater(player.x, player.z, "ドーン！退場！", "#ff3b47", 32, 2.6);
+      burst(player.x + slam.dx * 1.2, player.z + slam.dz * 1.2, "#c9bcd9", 30, 4.2, 0.5);
+      burst(player.x, player.z, sceneCfg.colors[selectedIdol], 18, 3.2, 1.2);
+    }
+    updateCrowd(dt, (elapsed * bpm / 60) % 1);
+    updateParticles(dt);
+    updateFloaters(dt);
+    shake = Math.max(0, shake - dt * 2.2);
+    flashRed = Math.max(0, flashRed - dt * 2.4);
+    if (t >= 2.2) gameOver();
+  }
+  function gameOver() {
+    state = "over";
+    document.body.classList.remove("playing");
+    ytPause();
+    var score = Math.floor(wanted.score);
+    var isBest = score > bestScore;
+    if (isBest) bestScore = score;
+    $("final-score").textContent = score.toLocaleString("en-US");
+    $("final-stars").textContent = "★" + wanted.peakStars;
+    $("final-lit").textContent = fmtTime(wanted.litTime);
+    $("final-time").textContent = fmtTime(elapsed);
+    $("best-line").textContent = isBest && score > 0
+      ? "自己ベスト更新！ New session best."
+      : "このセッションのベスト: " + bestScore.toLocaleString("en-US");
+    $("over-screen").classList.remove("hidden");
+    updateWantedHUD();
   }
 
   /* ---------------- update ---------------- */
@@ -2389,8 +2803,10 @@
     if (beatT >= beatLen) { beatT -= beatLen; beatCount++; if (beatCount % 2 === 0 && !ytPlayingNow()) kick(); }
     var beatPhase = beatT / beatLen;
 
+    // sandbox: security slowly thickens over the night. Wanted mode
+    // gets its reinforcements from the star count instead (syncStars).
     guardT -= dt;
-    if (guardT <= 0 && guards.length < 5) {
+    if (!isWanted() && guardT <= 0 && guards.length < 5) {
       guardT = 45; addGuard();
       floater(0, -2, "警備が増えた", "#9aa1b5", 15, 3.4);
     }
@@ -2413,14 +2829,24 @@
       if (player.assembleT >= ASSEMBLE_SECONDS) finishAssemble();
       else updateAssembleUI(); // smooth load bar, not the 4 Hz HUD tick
     }
+    // disassembling to hide: same wall-clock load, much shorter
+    if (player.disassembling) {
+      var nowMs2 = performance.now();
+      player.disassembleT += player.disassembleLast ?
+        (nowMs2 - player.disassembleLast) / 1000 : dt;
+      player.disassembleLast = nowMs2;
+      if (player.disassembleT >= DISASSEMBLE_SECONDS) finishDisassemble();
+      else updateAssembleUI();
+    }
     // gadget raises + lights / lowers + goes dark in the hand
     var gTarget = player.gadgetOn ? 1 : 0;
     player.gadgetT += clamp(gTarget - player.gadgetT, -dt * 1.9, dt * 1.9);
 
-    // movement, relative to where you're looking
+    // movement, relative to where you're looking; fumbling the fan
+    // apart slows you to a shuffle — that's the risk of hiding
     var dir = moveDir();
     var run = (keys["shift"]) ? 1.55 : 1;
-    var speed = 5.3 * run;
+    var speed = 5.3 * run * (player.disassembling ? 0.45 : 1);
     var fwdX = -Math.sin(lookYaw), fwdZ = -Math.cos(lookYaw);
     var rightX = Math.cos(lookYaw), rightZ = -Math.sin(lookYaw);
     var tx = (rightX * dir.x - fwdX * dir.z) * speed;
@@ -2447,49 +2873,107 @@
       }
     }
 
-    // security ambience: patrol, and drift over to stare at the gadget
+    // heat, stars and score first, so guard behaviour reads fresh stars
+    updateWanted(dt);
+
+    /* security. Sandbox / ★0: patrol, drift over to stare at the
+       gadget. Wanted with stars: chase while the light is out or
+       you're in sight, search your last known spot once you hide.
+       Chase speed climbs past your run speed as stars rise — at ★5
+       outrunning them isn't an option, disassembling is. */
+    var litNow = player.gadgetOn && player.gadgetT > 0.45;
     guards.forEach(function (g) {
       g.lineT = Math.max(0, g.lineT - dt);
       g.lineCd = Math.max(0, g.lineCd - dt);
+      g.stunT = Math.max(0, (g.stunT || 0) - dt);
       var dPlayer = Math.sqrt(dist2(g.x, g.z, player.x, player.z));
-      var noticing = player.gadgetT > 0.55 && dPlayer < 8.5;
-      if (noticing && g.mode !== "watch") {
-        g.mode = "watch";
-        if (g.lineCd <= 0) {
-          g.line = GUARD_LINES[(Math.random() * GUARD_LINES.length) | 0];
-          g.lineT = 1.7; g.lineCd = 7;
-          beep(1180, 0.07, "square", 0.018);
-        }
-      } else if (!noticing && g.mode === "watch") {
-        g.mode = "patrol";
-        g.tx = clamp(g.x + rnd(-5, 5), -ARENA.halfW + 1.6, ARENA.halfW - 1.6);
-        g.tz = clamp(g.z + rnd(-5, 5), ARENA.zMin + 1.6, ARENA.zMax - 1.6);
-      }
       var gx, gz, gSpeed;
-      if (g.mode === "watch") {
-        // approach to a respectful standoff distance and stare
-        var away = Math.max(dPlayer, 0.001);
-        gx = player.x + (g.x - player.x) / away * 2.5;
-        gz = player.z + (g.z - player.z) / away * 2.5;
-        gSpeed = dPlayer > 2.7 ? 3.6 : 0;
-        g.face = Math.atan2(-(player.x - g.x), -(player.z - g.z));
+      if (g.stunT > 0) {
+        g.mode = "stunned";
+        gx = g.x; gz = g.z; gSpeed = 0;
+      } else if (isWanted() && wanted.stars > 0) {
+        var seeDist = litNow ? 999 : player.assembled ? 7 :
+          (player.assembling || player.disassembling) ? 5.5 : 3.4;
+        if (dPlayer < seeDist) {
+          if (g.mode !== "chase" && g.lineCd <= 0) {
+            g.line = GUARD_LINES[(Math.random() * GUARD_LINES.length) | 0];
+            g.lineT = 1.7; g.lineCd = 7;
+            beep(1180, 0.07, "square", 0.018);
+          }
+          g.mode = "chase";
+          gx = player.x; gz = player.z;
+          gSpeed = (4.1 + wanted.stars * 0.9) * (litNow ? 1 : 0.92);
+          g.face = Math.atan2(-(player.x - g.x), -(player.z - g.z));
+        } else {
+          // lost you: sweep the last place the light was seen
+          g.mode = "search";
+          gx = wanted.lastX; gz = wanted.lastZ;
+          gSpeed = 3.2 + wanted.stars * 0.35;
+          if (dist2(g.x, g.z, gx, gz) < 2.2) {
+            wanted.lastX = clamp(wanted.lastX + rnd(-6, 6), -ARENA.halfW + 1.6, ARENA.halfW - 1.6);
+            wanted.lastZ = clamp(wanted.lastZ + rnd(-6, 6), ARENA.zMin + 1.6, ARENA.zMax - 1.6);
+          }
+        }
       } else {
-        gx = g.tx; gz = g.tz; gSpeed = 2.4;
-        if (dist2(g.x, g.z, gx, gz) < 1) {
-          g.tx = rnd(-ARENA.halfW + 1.6, ARENA.halfW - 1.6);
-          g.tz = rnd(ARENA.zMin + 1.6, ARENA.zMax - 1.6);
+        var noticing = player.gadgetT > 0.55 && dPlayer < 8.5;
+        if (noticing && g.mode !== "watch") {
+          g.mode = "watch";
+          if (g.lineCd <= 0) {
+            g.line = GUARD_LINES[(Math.random() * GUARD_LINES.length) | 0];
+            g.lineT = 1.7; g.lineCd = 7;
+            beep(1180, 0.07, "square", 0.018);
+          }
+        } else if (!noticing && g.mode === "watch") {
+          g.mode = "patrol";
+          g.tx = clamp(g.x + rnd(-5, 5), -ARENA.halfW + 1.6, ARENA.halfW - 1.6);
+          g.tz = clamp(g.z + rnd(-5, 5), ARENA.zMin + 1.6, ARENA.zMax - 1.6);
+        }
+        if (g.mode === "watch") {
+          // approach to a respectful standoff distance and stare
+          var away = Math.max(dPlayer, 0.001);
+          gx = player.x + (g.x - player.x) / away * 2.5;
+          gz = player.z + (g.z - player.z) / away * 2.5;
+          gSpeed = dPlayer > 2.7 ? 3.6 : 0;
+          g.face = Math.atan2(-(player.x - g.x), -(player.z - g.z));
+        } else {
+          g.mode = "patrol";
+          gx = g.tx; gz = g.tz; gSpeed = 2.4;
+          if (dist2(g.x, g.z, gx, gz) < 1) {
+            g.tx = rnd(-ARENA.halfW + 1.6, ARENA.halfW - 1.6);
+            g.tz = rnd(ARENA.zMin + 1.6, ARENA.zMax - 1.6);
+          }
         }
       }
       var a = Math.atan2(gz - g.z, gx - g.x);
       var ge = 1 - Math.pow(0.001, dt);
       g.vx += (Math.cos(a) * gSpeed - g.vx) * ge;
       g.vz += (Math.sin(a) * gSpeed - g.vz) * ge;
+      // don't stack into one guard-shaped blob while chasing
+      guards.forEach(function (o) {
+        if (o === g) return;
+        var sx = g.x - o.x, sz = g.z - o.z, sd = Math.hypot(sx, sz);
+        if (sd > 0.01 && sd < 1.1) {
+          g.vx += sx / sd * (1.1 - sd) * 6 * dt;
+          g.vz += sz / sd * (1.1 - sd) * 6 * dt;
+        }
+      });
       g.x = clamp(g.x + g.vx * dt, -ARENA.halfW - 1.8, ARENA.halfW + 1.8);
       g.z = clamp(g.z + g.vz * dt, ARENA.zMin + 0.5, ARENA.zMax - 0.4);
-      if (g.mode !== "watch" && Math.hypot(g.vx, g.vz) > 0.5) g.face = Math.atan2(-g.vx, -g.vz);
+      if (g.mode !== "watch" && g.mode !== "chase" && Math.hypot(g.vx, g.vz) > 0.5) g.face = Math.atan2(-g.vx, -g.vz);
       g.rot = angLerp(g.rot, g.face, 1 - Math.pow(0.000001, dt));
       g.step += Math.hypot(g.vx, g.vz) * dt * 1.9;
     });
+
+    // caught? A hand on you at any star level counts; ★5 is the slam
+    if (isWanted() && wanted.stars > 0 && wanted.catchCd <= 0 && state === "playing") {
+      for (var ci = 0; ci < guards.length; ci++) {
+        var cg = guards[ci];
+        if (cg.stunT <= 0 && dist2(cg.x, cg.z, player.x, player.z) < 0.92 * 0.92) {
+          guardCatch(cg);
+          break;
+        }
+      }
+    }
 
     updateCrowd(dt, beatPhase);
     updateParticles(dt);
@@ -2577,9 +3061,11 @@
       var p = player, pm = playerMesh;
       var speed = Math.hypot(p.vx, p.vz);
       playerStep += speed * dt * 1.85;
-      var bobP = bounce * 0.07 + (speed > 0.8 ? Math.abs(Math.sin(playerStep)) * 0.06 : 0);
-      pm.group.position.set(p.x, bobP + p.jumpY, p.z);
+      var slammedNow = state === "slammed" || state === "over";
+      var bobP = slammedNow ? 0 : bounce * 0.07 + (speed > 0.8 ? Math.abs(Math.sin(playerStep)) * 0.06 : 0);
+      pm.group.position.set(p.x, bobP + p.jumpY + (p.slamY || 0), p.z);
       pm.group.rotation.y = p.rot;
+      pm.group.rotation.x = p.slamRotX || 0;
       pm.body.headG.visible = !(camMode === "fp" && state === "playing");
       var waveP = Math.sin(now * (bpm / 60) * Math.PI);
       var gt = p.gadgetT;
@@ -2592,7 +3078,14 @@
          raised overhead when switched on. Poses damp toward targets so
          raising / lowering reads as one motion. */
       var armRZ, armRX, armLZ, armLX;
-      if (p.assembling) {
+      if (slammedNow) {
+        // flailing overhead, then splayed on the floor
+        var prone = slam && slam.t >= 0.92;
+        armRZ = prone ? 1.5 : 2.9 + Math.sin(now * 16) * 0.35;
+        armRX = prone ? 0.4 : Math.cos(now * 13) * 0.4;
+        armLZ = prone ? -1.5 : -2.9 - Math.cos(now * 15) * 0.35;
+        armLX = prone ? 0.4 : Math.sin(now * 12) * 0.4;
+      } else if (p.assembling || p.disassembling) {
         armRZ = 0.38; armRX = 0.82 + Math.sin(now * 7) * 0.04;
         armLZ = -0.38; armLX = 0.82 + Math.cos(now * 6.3) * 0.04;
       } else if (p.assembled) {
@@ -2612,8 +3105,13 @@
       pm.body.armL.rotation.z += (armLZ - pm.body.armL.rotation.z) * armK;
       pm.body.armL.rotation.x += (armLX - pm.body.armL.rotation.x) * armK;
       var swing = speed > 0.8 && p.jumpY <= 0.01 ? Math.sin(playerStep) * 0.75 : 0;
-      pm.body.legL.rotation.x = swing + p.jumpY * 0.35;
-      pm.body.legR.rotation.x = -swing - p.jumpY * 0.2;
+      if (slammedNow) {
+        pm.body.legL.rotation.x = slam && slam.t >= 0.92 ? 0.35 : Math.sin(now * 14) * 0.5;
+        pm.body.legR.rotation.x = slam && slam.t >= 0.92 ? -0.3 : Math.cos(now * 12) * 0.5;
+      } else {
+        pm.body.legL.rotation.x = swing + p.jumpY * 0.35;
+        pm.body.legR.rotation.x = -swing - p.jumpY * 0.2;
+      }
       pm.tails.forEach(function (tail, ti) {
         tail.rotation.x = 0.35 + Math.sin(now * 7 + ti * 1.7) * 0.22 + speed * 0.03;
       });
@@ -2622,8 +3120,9 @@
          side to side around the forearm — near-vertical through the
          base in the fist — so the arc yaws ±~55° and rocks a little in its own
          plane, sweeping left-right instead of spinning like a bouquet. */
-      pm.handPen.visible = !p.assembled && !p.assembling;
-      pm.gadget.visible = !!p.assembled;
+      pm.handPen.visible = !p.assembled && !p.assembling && !p.disassembling;
+      // fan stays in the flailing hand until impact knocks it away
+      pm.gadget.visible = !!p.assembled && (!slammedNow || (slam && slam.t < 0.92));
       if (p.assembled) {
         pm.group.updateMatrixWorld(true);
         pm.handAnchor.getWorldPosition(projV);
@@ -2693,23 +3192,54 @@
     // guards
     if (guards) guards.forEach(function (g) {
       var gm = g.mesh;
-      var bobG = Math.abs(Math.sin(g.step)) * 0.05;
-      gm.group.position.set(g.x, bobG, g.z);
+      var isSlammer = slam && g === slam.guard && (state === "slammed" || state === "over");
+      var bobG = isSlammer ? 0 : Math.abs(Math.sin(g.step)) * 0.05;
+      // slammer crouches into the throw, then stands over the body
+      var crouch = 0;
+      if (isSlammer && slam.t >= 0.65 && slam.t < 0.92) crouch = -0.22;
+      else if (isSlammer && slam.t >= 0.92 && slam.t < 1.25) crouch = -0.3;
+      gm.group.position.set(g.x, bobG + crouch, g.z);
       gm.group.rotation.y = g.rot;
       var swingG = Math.sin(g.step) * 0.65;
-      gm.body.legL.rotation.x = swingG;
-      gm.body.legR.rotation.x = -swingG;
-      gm.body.armL.rotation.x = -swingG * 0.8;
-      gm.body.armR.rotation.x = 0.88; // torch arm held forward
-      gm.body.armR.rotation.z = -0.12;
-      gm.cone.material.opacity = g.mode === "watch" ? 0.17 : 0.085;
-      gm.pool.material.opacity = g.mode === "watch" ? 0.2 : 0.12;
-      gm.chaseRing.visible = g.mode === "watch";
+      if (isSlammer) {
+        // both arms hoist overhead, swing down with the slam, then point
+        var tS = slam.t;
+        var armZ = tS < 0.65 ? 2.85 : tS < 0.92 ? 2.85 - (tS - 0.65) / 0.27 * 2.3 : 0.55;
+        var armX = tS < 0.65 ? 0.15 : tS < 0.92 ? 0.15 + (tS - 0.65) / 0.27 * 0.85 : 1.0;
+        gm.body.armR.rotation.z = armZ;
+        gm.body.armL.rotation.z = -armZ;
+        gm.body.armR.rotation.x = armX;
+        gm.body.armL.rotation.x = armX;
+        gm.body.legL.rotation.x = 0.45;
+        gm.body.legR.rotation.x = -0.45;
+      } else if (g.mode === "stunned") {
+        gm.body.legL.rotation.x = 0.15;
+        gm.body.legR.rotation.x = -0.15;
+        gm.body.armL.rotation.x = 0.3;
+        gm.body.armL.rotation.z = -0.7;
+        gm.body.armR.rotation.x = 0.3;
+        gm.body.armR.rotation.z = 0.7;
+        gm.body.headG.rotation.z = Math.sin(now * 6) * 0.18;
+      } else {
+        gm.body.headG.rotation.z = 0;
+        gm.body.legL.rotation.x = swingG;
+        gm.body.legR.rotation.x = -swingG;
+        gm.body.armL.rotation.x = g.mode === "chase" ? -swingG * 1.1 : -swingG * 0.8;
+        gm.body.armL.rotation.z = g.mode === "chase" ? -0.55 : -0.12;
+        gm.body.armR.rotation.x = 0.88; // torch arm held forward
+        gm.body.armR.rotation.z = g.mode === "chase" ? 0.45 : -0.12;
+      }
+      var alert = g.mode === "watch" || g.mode === "chase";
+      gm.cone.material.opacity = alert ? 0.17 : 0.085;
+      gm.pool.material.opacity = alert ? 0.2 : 0.12;
+      gm.chaseRing.visible = alert;
       if (gm.chaseRing.visible) {
         var s = 1 + Math.sin(now * 10) * 0.1;
         gm.chaseRing.scale.set(s, s, 1);
+        gm.chaseRing.material.color.set(g.mode === "chase" ? "#ff3b47" : "#ffd23f");
       }
-      gm.stunStars.visible = false;
+      gm.stunStars.visible = g.mode === "stunned";
+      if (gm.stunStars.visible) gm.stunStars.rotation.y = now * 3;
     });
     // idols bounce on the beat
     idolMeshes.forEach(function (idol, i) {
@@ -2764,6 +3294,15 @@
         player.z - Math.cos(lookYaw) * cp * 10
       );
       snap = true;
+    } else if (state === "slammed" || state === "over") {
+      // slam camera: closer side view of the guard and the body
+      var sDist = portrait ? 12.5 : 11;
+      camTargetPos.set(
+        player.x + Math.sin(lookYaw) * sDist,
+        portrait ? 7.5 : 6.8,
+        player.z + Math.cos(lookYaw) * sDist
+      );
+      camTargetLook.set(player.x, 1.2, player.z);
     } else if (state === "playing" || state === "paused") {
       // venue camera: high behind-the-crowd view, drag orbits it
       var dist = portrait ? 15.5 : 14;
@@ -2787,7 +3326,7 @@
       camTargetPos.set(sway, portrait ? 11.5 : 10.5, portrait ? 27 : 24.5);
       camTargetLook.set(0, 1.9, -6.5);
     }
-    var k = snap ? 1 : 1 - Math.exp(-dt * (state === "playing" ? 3.4 : 1.8));
+    var k = snap ? 1 : 1 - Math.exp(-dt * (state === "playing" || state === "slammed" ? 3.4 : 1.8));
     camPos.lerp(camTargetPos, k);
     camLook.lerp(camTargetLook, k);
     camera.position.copy(camPos);
@@ -2857,6 +3396,16 @@
     try {
       if (state === "playing") {
         update(dt);
+      } else if (state === "slammed") {
+        updateSlam(dt);
+      } else if (state === "over") {
+        // body on the floor, crowd still bouncing behind the panel
+        elapsed += dt;
+        if (crowd) updateCrowd(dt, (elapsed * bpm / 60) % 1);
+        updateParticles(dt);
+        updateFloaters(dt);
+        shake = Math.max(0, shake - dt * 2.6);
+        flashRed = Math.max(0, flashRed - dt * 2.4);
       } else if (state === "menu") {
         // idle attract mode: crowd waves, spotlights drift, guards patrol
         elapsed += dt;
