@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 — Kujaku intensity slider
+
+- 孔雀強度 slider in Edit scene: ペンライト級 (barely a penlight) to
+  失明級 (blinding), through ちょい明るい / 光害 / まぶしい / 目が…
+- Top end scales exponentially: venue-wide light spill, blown-out
+  exposure, white wash over the screen, hardest in first person.
+- Lowered or unassembled rig stays dark at any setting; dragging the
+  slider while raised previews live.
+
 ## 2026-12-11 — Typographic OG card
 
 - Link preview restored with a plain typographic card: title on dark
