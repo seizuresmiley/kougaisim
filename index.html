@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>光害シミュレーター — Light Pollution Simulator</title>
-<meta name="description" content="Wander a packed idol live house, assemble a flat fan of modified penlights and raise it overhead — or switch on wanted mode: earn score under a GTA-style star system, disassemble to hide, and don't get caught at ★5. 非公式ファンメイドシミュレーター。" />
+<meta name="description" content="Wander a packed idol live house, assemble a flat fan of modified penlights and raise it overhead — or switch on wanted mode: earn score under a GTA-style star system, disassemble to cool off, and don't get touched — one hit and security slams you. 非公式ファンメイドシミュレーター。" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="光害シミュレーター — Light Pollution Simulator" />
 <meta property="og:description" content="No score, no ejection. Wander a packed idol live house, assemble a flat fan of modified penlights, raise it overhead and twist your wrist side to side. 非公式ファンメイドシミュレーター。" />
@@ -446,6 +446,10 @@
   #kujaku-slider::-webkit-slider-thumb { background: #ffd23f; box-shadow: 0 4px 14px rgba(255,210,63,.5); }
   #kujaku-slider::-moz-range-thumb { background: #ffd23f; box-shadow: 0 4px 14px rgba(255,210,63,.5); }
   #kujaku-slider::-moz-range-progress { background: #ffd23f; }
+  /* map size slider runs cyan */
+  #map-slider::-webkit-slider-thumb { background: #35d3ff; box-shadow: 0 4px 14px rgba(53,211,255,.5); }
+  #map-slider::-moz-range-thumb { background: #35d3ff; box-shadow: 0 4px 14px rgba(53,211,255,.5); }
+  #map-slider::-moz-range-progress { background: #35d3ff; }
   .crowd-count {
     flex: none; min-width: 74px; text-align: right;
     font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; font-size: 16px;
@@ -661,7 +665,7 @@
       <div class="rules">
         <div class="rule"><span class="num">1</span><span class="ric">✦</span><span>Press <b>組み立てる</b> to assemble the light (10 seconds). Dark in hand until <b>光害</b> raises it overhead, flashing as you twist your wrist side to side. <b>分解する</b> disassembles it to hide.</span></div>
         <div class="rule"><span class="num">2</span><span class="ric">◎</span><span><b>Drag to look around.</b> Switch <b>視点</b> between first-person and the venue camera.</span></div>
-        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for game mode, your song, idol count, crowd density, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
+        <div class="rule"><span class="num">3</span><span class="ric">♪</span><span><b>Edit scene</b> for game mode, your song, idol count, crowd density, venue size, member colors and 孔雀強度 (kujaku intensity, up to blinding) — your oshi's color sits at the center of the fan.</span></div>
         <div class="rule"><span class="num">4</span><span class="ric">↩</span><span id="rule-mode">Wander the floor, jump on the beat, let security notice you. That's the whole simulator.</span></div>
       </div>
       <button class="ghost-btn" id="btn-edit-start" type="button">✎ シーン編集 — Edit scene</button>
@@ -687,7 +691,7 @@
     <div class="panel">
       <div class="jp-title">退場！</div>
       <h1>Game Over</h1>
-      <p class="sub" style="margin-bottom:0">★5で捕まった。警備に叩きつけられて、光害はここまで。<br>Caught at max stars — security slammed you.</p>
+      <p class="sub" id="over-sub" style="margin-bottom:0">捕まった。一発退場、警備に叩きつけられて光害はここまで。<br>Caught — one touch and security slammed you.</p>
       <div class="final-score-label">SCORE</div>
       <div class="final-score" id="final-score">0</div>
       <div class="final-stats">
@@ -722,7 +726,7 @@
         <div class="edit-label">ゲームモード<span>Game mode</span></div>
         <div class="mode-row" id="mode-row">
           <button class="mode-btn" id="mode-sandbox" type="button" data-mode="sandbox" aria-pressed="true"><b>のんびり Sandbox</b><span>No score, no ejection. Security just stares.</span></button>
-          <button class="mode-btn" id="mode-wanted" type="button" data-mode="wanted" aria-pressed="false"><b>★ 警備 Wanted</b><span>Stars and score; disassemble to hide. Caught at ★5: slammed.</span></button>
+          <button class="mode-btn" id="mode-wanted" type="button" data-mode="wanted" aria-pressed="false"><b>★ 警備 Wanted</b><span>Stars and score; one touch = slammed. Disassemble to cool off.</span></button>
         </div>
       </div>
       <div class="edit-sec">
@@ -736,6 +740,14 @@
           <div class="crowd-count" id="crowd-count">約0人</div>
         </div>
         <div class="crowd-ends"><span>ガラガラ sparse</span><span>ぎゅうぎゅう packed</span></div>
+      </div>
+      <div class="edit-sec">
+        <div class="edit-label">会場サイズ<span>Map size</span></div>
+        <div class="crowd-row">
+          <input type="range" class="edit-slider" id="map-slider" min="0" max="100" step="1" value="50" aria-label="Map size">
+          <div class="crowd-count" id="map-count">標準 · 100%</div>
+        </div>
+        <div class="crowd-ends"><span>狭い cramped</span><span>ドーム級 dome</span></div>
       </div>
       <div class="edit-sec">
         <div class="edit-label">孔雀強度<span>Kujaku intensity</span></div>
@@ -796,7 +808,7 @@
   var PEN_COLORS = ["#ff4d8d", "#35d3ff", "#ffd23f", "#7dff5e", "#b26bff", "#ff8a3d", "#ffffff", "#4dffc3"];
   /* the scene being edited: idol count + member colors (all 8 slots are
      kept, so shrinking then regrowing the group restores their colors) */
-  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, mode: "sandbox" }; // crowd/kujaku = 0..100; mode: sandbox | wanted
+  var sceneCfg = { count: 5, colors: PEN_COLORS.slice(), crowd: 72, kujaku: 45, map: 50, mode: "sandbox" }; // crowd/kujaku/map = 0..100; mode: sandbox | wanted
   function isWanted() { return sceneCfg.mode === "wanted"; }
   var selectedIdol = 0, editOpen = false, editReturn = "start-screen";
   function sceneColor(i) { return sceneCfg.colors[((i % sceneCfg.count) + sceneCfg.count) % sceneCfg.count]; }
@@ -812,6 +824,14 @@
   }
   // arena bounds in world units; width adapts so phones keep big characters
   var ARENA = { halfW: 15, zMin: -7.4, zMax: 14.6 };
+  /* map size: 50 = the standard live house, 0 a cramped box,
+     100 a dome. The whole venue (stage, walls, floor) scales
+     around the origin; people don't. */
+  function mapScale() {
+    var v = clamp(sceneCfg.map, 0, 100);
+    return v <= 50 ? 0.62 + v / 50 * 0.38 : 1 + (v - 50) / 50 * 0.45;
+  }
+  function baseHalfW() { return aspect < 0.85 ? 9.4 : aspect < 1.25 ? 12 : 15; }
 
   /* ---------------- audio (tiny synth) ---------------- */
   var AC = null, muted = false;
@@ -996,6 +1016,18 @@
   var STAGE_TOP = 1.15, STAGE_Z = -11.9;
   var ledCanvas, ledCtx, ledTex, ledStripMats = [], beamHeads = [], streakMats = [];
   var boundL, boundR, boundBack;
+  /* pieces of the venue that follow the map-size slider: px/pz move
+     the piece with the scale, sx/sy/sz stretch it (architecture
+     only — props just move, so speakers don't turn into accordions) */
+  var venueScalables = [];
+  function vTag(obj, px, pz, sx, sy, sz) {
+    venueScalables.push({
+      o: obj, x: obj.position.x, z: obj.position.z,
+      bsx: obj.scale.x, bsy: obj.scale.y, bsz: obj.scale.z,
+      px: !!px, pz: !!pz, sx: !!sx, sy: !!sy, sz: !!sz
+    });
+    return obj;
+  }
   var spotMeshes = []; // {pool, ring, cone, fixture}
 
   function buildVenue() {
@@ -1027,52 +1059,59 @@
     floor.position.set(0, 0, 1);
     floor.receiveShadow = true;
     V.add(floor);
+    vTag(floor, false, true, true, true, false); // plane local y = floor depth
 
     /* walls */
     var wallMat = mat("#150d24", 0.92);
     var back = mesh(boxGeo(38, 16, 0.6), wallMat, 0, 8, -15.6, V);
     back.receiveShadow = true;
+    vTag(back, false, true, true, false, false);
     [-1, 1].forEach(function (side) {
       var wall = mesh(boxGeo(0.6, 16, 40), wallMat, side * 17.6, 8, 1, V);
       wall.receiveShadow = true;
+      vTag(wall, true, true, false, false, true);
       // acoustic panel ribs + a glowing strip down each side wall
       for (var pz = -13; pz <= 15; pz += 5.6) {
-        mesh(boxGeo(0.18, 13, 0.5), mat("#1d1433", 0.9), side * 17.2, 6.5, pz, V);
+        vTag(mesh(boxGeo(0.18, 13, 0.5), mat("#1d1433", 0.9), side * 17.2, 6.5, pz, V), true, true);
       }
       var strip = mesh(boxGeo(0.1, 0.14, 34),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(side < 0 ? "#ff4d8d" : "#35d3ff") }),
         side * 17.22, 8.6, 0, V);
       strip.material.color.multiplyScalar(0.75);
+      vTag(strip, true, true, false, false, true);
       // exit sign
       var sign = textPlane([{ text: "非常口", size: 92 }], 2.3, 0.85, { bg: "#0a7a3d", fg: "#ffffff", w: 384, h: 144 });
       sign.position.set(side * 17.24, 4.6, 9);
       sign.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       V.add(sign);
+      vTag(sign, true, true);
       // side entrance where guards come in: dark doorway + frame light
-      mesh(boxGeo(0.3, 3.4, 2.2), mat("#05030a", 1), side * 17.35, 1.7, 2, V);
-      mesh(boxGeo(0.14, 3.5, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd23f") }), side * 17.2, 1.75, 0.86, V);
-      mesh(boxGeo(0.14, 3.5, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd23f") }), side * 17.2, 1.75, 3.14, V);
+      vTag(mesh(boxGeo(0.3, 3.4, 2.2), mat("#05030a", 1), side * 17.35, 1.7, 2, V), true, true);
+      vTag(mesh(boxGeo(0.14, 3.5, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd23f") }), side * 17.2, 1.75, 0.86, V), true, true);
+      vTag(mesh(boxGeo(0.14, 3.5, 0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffd23f") }), side * 17.2, 1.75, 3.14, V), true, true);
     });
 
     /* stage platform */
     var stage = mesh(boxGeo(24, STAGE_TOP, 6.4), mat("#221638", 0.6), 0, STAGE_TOP / 2, STAGE_Z - 0.6, V);
     stage.receiveShadow = true; stage.castShadow = true;
-    mesh(boxGeo(24.4, 0.16, 6.8), mat("#2c1c48", 0.45), 0, STAGE_TOP + 0.02, STAGE_Z - 0.6, V).receiveShadow = true;
+    vTag(stage, false, true, true, false, true);
+    vTag(mesh(boxGeo(24.4, 0.16, 6.8), mat("#2c1c48", 0.45), 0, STAGE_TOP + 0.02, STAGE_Z - 0.6, V), false, true, true, false, true).receiveShadow = true;
     // steps at both ends
     [-1, 1].forEach(function (side) {
-      mesh(boxGeo(1.6, 0.38, 2.2), mat("#1d1230", 0.7), side * 12.7, 0.19, STAGE_Z + 1.6, V);
-      mesh(boxGeo(1.6, 0.76, 1.4), mat("#1d1230", 0.7), side * 12.7, 0.38, STAGE_Z + 0.7, V);
+      vTag(mesh(boxGeo(1.6, 0.38, 2.2), mat("#1d1230", 0.7), side * 12.7, 0.19, STAGE_Z + 1.6, V), true, true);
+      vTag(mesh(boxGeo(1.6, 0.76, 1.4), mat("#1d1230", 0.7), side * 12.7, 0.38, STAGE_Z + 0.7, V), true, true);
     });
     // LED strip along the stage lip, segmented in member colors
     for (var si = 0; si < 18; si++) {
       var sm = new THREE.MeshBasicMaterial({ color: new THREE.Color(sceneColor(si)) });
       ledStripMats.push(sm);
-      mesh(boxGeo(1.24, 0.13, 0.08), sm, -11.3 + si * 1.33, STAGE_TOP - 0.12, STAGE_Z + 2.66, V);
+      vTag(mesh(boxGeo(1.24, 0.13, 0.08), sm, -11.3 + si * 1.33, STAGE_TOP - 0.12, STAGE_Z + 2.66, V), true, true, true, false, false);
     }
     // monitor wedges on stage
     [-6.5, -2.2, 2.2, 6.5].forEach(function (mx) {
       var wedge = mesh(boxGeo(1.5, 0.62, 0.9), mat("#0d0a18", 0.8), mx, STAGE_TOP + 0.3, STAGE_Z + 2.1, V);
       wedge.rotation.x = -0.5;
+      vTag(wedge, true, true);
     });
 
     /* LED screen (animated canvas texture) */
@@ -1081,18 +1120,19 @@
     ledCtx = ledCanvas.getContext("2d");
     ledTex = new THREE.CanvasTexture(ledCanvas);
     ledTex.colorSpace = THREE.SRGBColorSpace;
-    mesh(boxGeo(22.6, 8.4, 0.5), mat("#0a0616", 0.7), 0, 5.6, -15.15, V);
+    vTag(mesh(boxGeo(22.6, 8.4, 0.5), mat("#0a0616", 0.7), 0, 5.6, -15.15, V), false, true, true, false, false);
     var screen = new THREE.Mesh(
       new THREE.PlaneGeometry(21.6, 7.6),
       new THREE.MeshBasicMaterial({ map: ledTex })
     );
     screen.position.set(0, 5.6, -14.86);
     V.add(screen);
+    vTag(screen, false, true, true, false, false);
     // side LED pillars
     [-1, 1].forEach(function (side) {
       var pm = new THREE.MeshBasicMaterial({ color: new THREE.Color(sceneColor(side < 0 ? 0 : 1)) });
       ledStripMats.push(pm);
-      mesh(boxGeo(0.55, 8.6, 0.4), pm, side * 12.1, 5.4, -14.9, V);
+      vTag(mesh(boxGeo(0.55, 8.6, 0.4), pm, side * 12.1, 5.4, -14.9, V), true, true);
     });
 
     /* speaker stacks */
@@ -1101,6 +1141,7 @@
       stack.position.set(side * 14.6, 0, -11.6);
       stack.rotation.y = side * -0.22;
       V.add(stack);
+      vTag(stack, true, true);
       for (var bi = 0; bi < 4; bi++) {
         var cab = mesh(rboxGeo(2.5, 1.9, 1.9, 0.08), mat("#100c1c", 0.65), 0, 1.05 + bi * 1.95, 0, stack);
         cab.castShadow = true;
@@ -1123,17 +1164,19 @@
       for (var tx = -15; tx <= 15; tx += 3) {
         mesh(boxGeo(0.07, 0.72, 0.07), trussMat, tx, 0, 0, g);
       }
+      vTag(g, false, true, true, false, false);
       return g;
     }
     truss(-9.2, 9.6);
     // hanging house lights on the rear trusses
     [3.5, 12.5].forEach(function (tz) {
       [-9, -3, 3, 9].forEach(function (hx) {
-        mesh(cylGeo(0.02, 0.02, 2.6, 6), mat("#14101f", 0.6), hx, 11.2, tz, V);
-        mesh(cylGeo(0.16, 0.24, 0.5, 12), mat("#14101f", 0.6), hx, 9.9, tz, V);
+        vTag(mesh(cylGeo(0.02, 0.02, 2.6, 6), mat("#14101f", 0.6), hx, 11.2, tz, V), true, true);
+        vTag(mesh(cylGeo(0.16, 0.24, 0.5, 12), mat("#14101f", 0.6), hx, 9.9, tz, V), true, true);
         var bulb = glowSprite("#ffe9b0", 1.5, 0.5);
         bulb.position.set(hx, 9.6, tz);
         V.add(bulb);
+        vTag(bulb, true, true);
       });
     });
     var beamGeo = new THREE.CylinderGeometry(0.07, 1.15, 1, 12, 1, true);
@@ -1143,6 +1186,7 @@
       var head = new THREE.Group();
       head.position.set(hx2, 9.15, -9.2);
       V.add(head);
+      vTag(head, true, true);
       mesh(rboxGeo(0.42, 0.5, 0.55, 0.08), mat("#171126", 0.5), 0, 0, 0, head);
       var lens = glowSprite(sceneColor(hi), 1.15, 0.9);
       lens.position.set(0, -0.18, 0.3);
@@ -1150,18 +1194,19 @@
       var beam = new THREE.Mesh(beamGeo, glowMat(sceneColor(hi), 0.085));
       beam.position.copy(head.position);
       beam.renderOrder = 8;
-      V.add(beam);
+      scene3.add(beam);
       var pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 26), glowMat(sceneColor(hi), 0.14));
       pool.rotation.x = -Math.PI / 2;
       pool.position.y = 0.03;
       pool.renderOrder = 3;
-      V.add(pool);
+      scene3.add(pool);
       beamHeads.push({ head: head, lens: lens, beam: beam, pool: pool, phase: hi * 1.35, idx: hi });
     }
 
     /* barricade （柵） between stage and floor */
     var railMat = mat("#9aa4bc", 0.38, 0.55);
     var bar = new THREE.Group(); bar.position.z = -8.55; V.add(bar);
+    vTag(bar, false, true, true, false, false);
     [1.12, 0.62, 0.14].forEach(function (ry) {
       var rail = mesh(cylGeo(0.045, 0.045, 31, 10), railMat, 0, ry, 0, bar);
       rail.rotation.z = Math.PI / 2;
@@ -1204,35 +1249,84 @@
       streak.position.set(-4.5 + stI * 4.5, 0.025, 2.5);
       streak.renderOrder = 2;
       V.add(streak);
+      vTag(streak, true, true, false, true, false);
     }
 
     /* arena boundary light strips (moved on resize) */
     function boundStrip(color) {
-      var s = mesh(boxGeo(0.12, 0.05, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color) }), 0, 0.03, 0, V);
+      var s = mesh(boxGeo(0.12, 0.05, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(color) }), 0, 0.03, 0, scene3);
       s.material.color.multiplyScalar(0.3);
       return s;
     }
     boundL = boundStrip("#ff4d8d");
     boundR = boundStrip("#35d3ff");
-    boundBack = mesh(boxGeo(1, 0.05, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color("#b26bff") }), 0, 0.03, ARENA.zMax + 0.4, V);
+    boundBack = mesh(boxGeo(1, 0.05, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color("#b26bff") }), 0, 0.03, ARENA.zMax + 0.4, scene3);
     boundBack.material.color.multiplyScalar(0.3);
 
     /* gameplay spotlights: pool + ring + cone from the mid truss */
     for (var spI = 0; spI < 2; spI++) {
       var pool2 = new THREE.Mesh(new THREE.CircleGeometry(2.5, 36), glowMat("#ffd23f", 0.1));
       pool2.rotation.x = -Math.PI / 2; pool2.position.y = 0.035; pool2.renderOrder = 3;
-      V.add(pool2);
+      scene3.add(pool2);
       var ring = new THREE.Mesh(new THREE.RingGeometry(2.32, 2.5, 40), glowMat("#ffd23f", 0.55));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.renderOrder = 4;
-      V.add(ring);
+      scene3.add(ring);
       var cone = new THREE.Mesh(beamGeo, glowMat("#ffd23f", 0.075));
       cone.position.set(spI === 0 ? -6 : 6, 10.1, 3.5);
       cone.renderOrder = 8;
-      V.add(cone);
-      spotMeshes.push({ pool: pool2, ring: ring, cone: cone, from: cone.position.clone() });
+      scene3.add(cone);
+      spotMeshes.push({ pool: pool2, ring: ring, cone: cone, from: cone.position.clone(), fromX: spI === 0 ? -6 : 6 });
     }
   }
   buildVenue();
+
+  /* resize the venue floor: arena bounds, architecture, stage
+     lights, boundary strips, crowd homes, idol spread — and keep
+     everyone inside the new walls */
+  function applyMapSize() {
+    var s = mapScale();
+    ARENA.halfW = baseHalfW() * s;
+    ARENA.zMin = -7.4 * s;
+    ARENA.zMax = 14.6 * s;
+    venueScalables.forEach(function (v) {
+      if (v.px) v.o.position.x = v.x * s;
+      if (v.pz) v.o.position.z = v.z * s;
+      if (v.sx) v.o.scale.x = v.bsx * s;
+      if (v.sy) v.o.scale.y = v.bsy * s;
+      if (v.sz) v.o.scale.z = v.bsz * s;
+    });
+    stageLightL.position.set(-8 * s, 6.5, -10 * s);
+    stageLightR.position.set(8 * s, 6.5, -10 * s);
+    spotMeshes.forEach(function (sm) { sm.from.set(sm.fromX * s, 10.1, 3.5 * s); });
+    keyLight.shadow.camera.left = -20 * s; keyLight.shadow.camera.right = 20 * s;
+    keyLight.shadow.camera.top = 22 * s; keyLight.shadow.camera.bottom = -22 * s;
+    keyLight.shadow.camera.updateProjectionMatrix();
+    var depth = ARENA.zMax - ARENA.zMin;
+    boundL.position.set(-ARENA.halfW - 0.3, 0.03, (ARENA.zMin + ARENA.zMax) / 2);
+    boundL.scale.z = depth + 0.6;
+    boundR.position.set(ARENA.halfW + 0.3, 0.03, (ARENA.zMin + ARENA.zMax) / 2);
+    boundR.scale.z = depth + 0.6;
+    boundBack.position.z = ARENA.zMax + 0.3;
+    boundBack.scale.x = ARENA.halfW * 2 + 0.6;
+    layoutIdols();
+    if (crowd) buildCrowd(); // homes repack to the new floor
+    if (player) {
+      player.x = clamp(player.x, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
+      player.z = clamp(player.z, ARENA.zMin + 0.55, ARENA.zMax - 0.55);
+      guards.forEach(function (g) {
+        g.x = clamp(g.x, -ARENA.halfW - 1.8, ARENA.halfW + 1.8);
+        g.z = clamp(g.z, ARENA.zMin + 0.5, ARENA.zMax - 0.4);
+        g.tx = clamp(g.tx, -ARENA.halfW + 1.6, ARENA.halfW - 1.6);
+        g.tz = clamp(g.tz, ARENA.zMin + 1.6, ARENA.zMax - 1.6);
+      });
+      if (crowd) crowd.forEach(function (c) {
+        c.x = clamp(c.x, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
+        c.z = clamp(c.z, ARENA.zMin + 0.9, ARENA.zMax - 0.55);
+      });
+      wanted.lastX = clamp(wanted.lastX, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
+      wanted.lastZ = clamp(wanted.lastZ, ARENA.zMin + 0.55, ARENA.zMax - 0.55);
+    }
+  }
 
   var DOWN = new THREE.Vector3(0, -1, 0);
   var tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
@@ -1699,38 +1793,54 @@
     g.add(pool);
     return { group: g, armL: armL, armR: armR, headG: headG, idx: idx };
   }
+  function layoutIdols() {
+    var n = idolMeshes.length, s = mapScale();
+    var spacing = n > 1 ? Math.min(2.7, 17.5 / n) * s : 0;
+    idolMeshes.forEach(function (idol, i) {
+      idol.group.position.x = (i - (n - 1) / 2) * spacing;
+      idol.group.position.z = (STAGE_Z + 0.4) * s;
+    });
+  }
   function rebuildIdols() {
     while (idolGroup.children.length) idolGroup.remove(idolGroup.children[0]);
     idolMeshes = [];
     var n = sceneCfg.count;
-    var spacing = n > 1 ? Math.min(2.7, 17.5 / n) : 0;
     var scale = n >= 7 ? 0.94 : 1.04;
     for (var i = 0; i < n; i++) {
       var idol = buildIdol(sceneCfg.colors[i], i);
-      idol.group.position.set((i - (n - 1) / 2) * spacing, STAGE_TOP + 0.1, STAGE_Z + 0.4);
+      idol.group.position.set(0, STAGE_TOP + 0.1, STAGE_Z + 0.4);
       idol.group.scale.setScalar(scale);
       idolGroup.add(idol.group);
       idolMeshes.push(idol);
     }
+    layoutIdols();
   }
 
   /* ---------------- state ---------------- */
   var state = "menu"; // menu | playing | paused | slammed | over
-  /* wanted mode: GTA-style heat. Stars come from heat thresholds;
-     the light being out raises heat (brighter = faster) and pays
-     score at 50/s per star level (★0 counts as level 1). Heat only
-     drains while the light is away — fastest fully disassembled,
-     slowest held dark in the hand — and drains slower the more
-     stars you carry, so a hot run is hard to shake. Guards chase
-     harder every star; caught below ★5 they shove you down and
-     force the light off, caught at ★5 they slam you: game over. */
+  /* wanted mode: GTA-style heat. Stars come from heat thresholds.
+     The lit fan raises heat fast (brighter = faster) and pays score
+     at 50/s per star level (★0 counts as level 1); carrying the
+     assembled fan dark still raises heat, just slowly — it's
+     already suspicious. Only taking it apart cools you off, and
+     cooling slows the more stars you carry, so a hot run is hard
+     to shake. One guard, a second from ★3 — never a swarm. They
+     are way slow at low heat and quicker per star, but their top
+     speed stays under your run speed: you can always outrun them,
+     you just can't outrun the heat. One touch at any star level
+     and they slam you: game over. */
   var STAR_HEAT = [18, 65, 140, 240, 360]; // heat needed for ★1..★5
   var HEAT_MAX = 360;
+  var PLAYER_SPEED = 5.3;
+  var GUARD_CHASE_SPEED = [0, 1.9, 2.7, 3.5, 4.2, 4.85]; // by stars; ★5 < PLAYER_SPEED
+  var GUARD_SEARCH_SPEED = [0, 1.5, 2.0, 2.5, 3.0, 3.5];
+  var HEAT_LIT_BASE = 8, HEAT_LIT_BRIGHT = 8; // + kujaku fraction * bright, per second
+  var HEAT_ASSEMBLED_DARK = 3; // per second, fan assembled but dark
   var wanted = null, slam = null, bestScore = 0;
   function resetWanted() {
     wanted = {
       heat: 0, stars: 0, peakStars: 0, score: 0, rate: 0, litTime: 0,
-      seen: false, hiding: false, catchCd: 0, lastX: 0, lastZ: 6.5
+      seen: false, hiding: false, heating: false, lastX: 0, lastZ: 6.5 * mapScale()
     };
   }
   resetWanted();
@@ -1748,7 +1858,7 @@
   function crowdLayout() {
     var d = clamp(sceneCfg.crowd, 0, 100) / 100;
     var spacing = 4.2 * Math.pow(1.05 / 4.2, d);
-    var halfX = ARENA.halfW - 0.75, zFront = -6.35, zBack = 13.75;
+    var halfX = ARENA.halfW - 0.75, zFront = -6.35 * mapScale(), zBack = 13.75 * mapScale();
     var cap = softwareGL ? 120 : CROWD_MAX, cols, rows;
     do {
       cols = Math.max(1, Math.floor(halfX * 2 / spacing) + 1);
@@ -1807,7 +1917,7 @@
 
   function reset() {
     player = {
-      x: 0, z: 6.5, vx: 0, vz: 0, face: 0, rot: 0,
+      x: 0, z: 6.5 * mapScale(), vx: 0, vz: 0, face: 0, rot: 0,
       assembled: false, assembling: false, assembleT: 0, assembleLast: 0,
       disassembling: false, disassembleT: 0, disassembleLast: 0,
       gadgetOn: false, gadgetT: 0, jumpY: 0, jumpV: 0,
@@ -1821,10 +1931,10 @@
     elapsed = 0; song = 1; bpm = 128;
     beatT = 0; beatCount = 0; guardT = 40; shake = 0; flashRed = 0;
     spots = [
-      { x: -5, z: 1, r: 2.5, phase: 0 },
-      { x: 5, z: 5, r: 2.5, phase: 2.4 }
+      { x: -5 * mapScale(), z: 1 * mapScale(), r: 2.5, phase: 0 },
+      { x: 5 * mapScale(), z: 5 * mapScale(), r: 2.5, phase: 2.4 }
     ];
-    addGuard(); addGuard();
+    addGuard(); // one guard; a second joins at ★3 (wanted) or later (sandbox)
     buildCrowd();
     updateHUD();
   }
@@ -1835,7 +1945,7 @@
     bubble.className = "bubble hidden";
     $("floaters").appendChild(bubble);
     guards.push({
-      x: side * (ARENA.halfW + 1.6), z: rnd(-4, 11), vx: 0, vz: 0,
+      x: side * (ARENA.halfW + 1.6), z: rnd(-4, 11) * mapScale(), vx: 0, vz: 0,
       face: side < 0 ? Math.PI / 2 : -Math.PI / 2, rot: 0, mode: "patrol",
       tx: rnd(-ARENA.halfW + 2, ARENA.halfW - 2), tz: rnd(ARENA.zMin + 2, ARENA.zMax - 2),
       line: "", lineT: 0, lineCd: 0, step: rnd(0, 6), stunT: 0,
@@ -2052,7 +2162,7 @@
     player.gadgetOn = false;
     player.gadgetT = 0;
     buzz([14, 40, 14]);
-    floater(player.x, player.z, isWanted() && wanted.stars > 0 ? "隠れた！熱を冷ませ" : "分解完了", "#2ee6e6", 18, 2.9);
+    floater(player.x, player.z, isWanted() && wanted.heat > 0 ? "隠れた！熱を冷ませ" : "分解完了", "#2ee6e6", 18, 2.9);
     beep(587, 0.12, "triangle", 0.06);
     setTimeout(function () { beep(880, 0.18, "triangle", 0.06); }, 110);
     updateHUD();
@@ -2073,7 +2183,7 @@
     player.gadgetOn = false; // assembled and in hand, still dark
     player.gadgetT = 0;
     buzz([14, 40, 14]);
-    floater(player.x, player.z, "組み立て完了！", "#ffd23f", 19, 2.9);
+    floater(player.x, player.z, isWanted() ? "組み立て完了！熱が上がる" : "組み立て完了！", "#ffd23f", 19, 2.9);
     beep(784, 0.12, "triangle", 0.06);
     setTimeout(function () { beep(1175, 0.2, "triangle", 0.06); }, 110);
     updateHUD();
@@ -2103,7 +2213,7 @@
       setTimeout(function () { beep(1320, 0.22, "triangle", 0.07); }, 180);
       burst(player.x, player.z, sceneCfg.colors[selectedIdol], 18, 3.4, 2.6);
     } else {
-      floater(player.x, player.z, "消灯。", "#9aa1b5", 14, 3.0);
+      floater(player.x, player.z, isWanted() ? "消灯。分解しないと熱が上がる" : "消灯。", "#9aa1b5", 14, 3.0);
       beep(520, 0.16, "triangle", 0.05, 300);
     }
     updateHUD();
@@ -2157,7 +2267,7 @@
     $("pause-screen").classList.add("hidden");
     $("over-screen").classList.add("hidden");
     floater(0, 0, "開演！", "#ffd23f", 30, 3.4);
-    if (isWanted()) floater(0, 3, "★ 警備モード — 光害で稼げ、★5で捕まるな", "#ffd23f", 17, 3.2);
+    if (isWanted()) floater(0, 3 * mapScale(), "★ 警備モード — 一発退場、組み立てただけでも熱が上がる", "#ffd23f", 17, 3.2);
     beep(660, 0.14, "triangle", 0.07); setTimeout(function () { beep(990, 0.2, "triangle", 0.07); }, 130);
     updateHUD();
   }
@@ -2380,7 +2490,7 @@
 
   /* ---------------- edit scene menu ---------------- */
   function updateSceneSummary() {
-    var text = (isWanted() ? "★警備モード" : "のんびり") + " · アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
+    var text = (isWanted() ? "★警備モード" : "のんびり") + " · アイドル " + sceneCfg.count + "人 · 観客約" + (crowd ? crowd.length : 0) + "人 · 会場" + mapTier(sceneCfg.map) + " · 孔雀" + kujakuTier(sceneCfg.kujaku) + " · " + (ytLoaded ? "♪ 曲設定済み" : "曲なし");
     document.querySelectorAll(".scene-summary").forEach(function (el) { el.textContent = text; });
   }
   function updateModeUI() {
@@ -2390,8 +2500,8 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if (isWanted()) {
-      $("start-sub").textContent = "Wanted mode: the light earns score, every star pays more — and at ★5 security slams you. Game over.";
-      $("rule-mode").innerHTML = "Guards chase harder every star. <b>分解する</b> to hide and lose heat — stars flash while you cool off. Caught at <b>★5</b>: slammed, game over, final score shown.";
+      $("start-sub").textContent = "Wanted mode: the light earns score, every star pays more — and one touch from security slams you. Game over.";
+      $("rule-mode").innerHTML = "Heat rises fast while lit, slowly while you carry the assembled fan dark — only <b>分解する</b> cools you off (stars flash while you do). One guard, a second at ★3, faster per star but never faster than you. <b>One touch = slammed</b>, final score shown.";
     } else {
       $("start-sub").textContent = "No score, no ejection. Just you, the crowd, and a deeply illegal fan of penlights.";
       $("rule-mode").textContent = "Wander the floor, jump on the beat, let security notice you. That's the whole simulator. (Want stakes? Edit scene → ★ 警備 Wanted.)";
@@ -2455,6 +2565,7 @@
     $("custom-color").value = sceneCfg.colors[selectedIdol];
     updateModeUI();
     syncCrowdUI();
+    syncMapUI();
     syncKujakuUI();
     updateSceneSummary();
   }
@@ -2505,6 +2616,23 @@
   $("crowd-slider").addEventListener("input", function () {
     sceneCfg.crowd = clamp(+this.value, 0, 100);
     buildCrowd(); // live: the floor repacks behind the sheet
+    syncCrowdUI();
+    updateSceneSummary();
+  });
+  function mapTier(v) {
+    return v < 18 ? "狭い" :
+      v < 38 ? "小さめ" :
+      v < 63 ? "標準" :
+      v < 85 ? "広い" : "ドーム級";
+  }
+  function syncMapUI() {
+    $("map-slider").value = sceneCfg.map;
+    $("map-count").textContent = mapTier(sceneCfg.map) + " · " + Math.round(mapScale() * 100) + "%";
+  }
+  $("map-slider").addEventListener("input", function () {
+    sceneCfg.map = clamp(+this.value, 0, 100);
+    applyMapSize(); // live: walls, floor and crowd resize behind the sheet
+    syncMapUI();
     syncCrowdUI();
     updateSceneSummary();
   });
@@ -2559,7 +2687,9 @@
       starEls[i].classList.toggle("lit", i < wanted.stars);
     }
     $("wanted-score-v").textContent = Math.floor(wanted.score).toLocaleString("en-US");
-    $("wanted-rate").textContent = wanted.rate > 0 ? "+" + wanted.rate + "/s" : "";
+    $("wanted-rate").textContent = wanted.rate > 0 ? "+" + wanted.rate + "/s" :
+      wanted.heating ? "▲ 熱上昇" :
+      wanted.hiding && wanted.heat > 0 ? "▼ 冷却中" : "";
     $("wanted-heat-fill").style.width = (clamp(wanted.heat / HEAT_MAX, 0, 1) * 100).toFixed(1) + "%";
   }
   function updateAssembleUI() {
@@ -2601,7 +2731,7 @@
     for (var i = 0; i < STAR_HEAT.length; i++) if (heat >= STAR_HEAT[i]) s = i + 1;
     return s;
   }
-  var STAR_LINES = ["", "★1 警備が気づいた", "★2 追ってくる！", "★3 警備増員！", "★4 本気だ、隠れろ", "★5 捕まるな！叩きつけられる"];
+  var STAR_LINES = ["", "★1 警備が気づいた — 一発退場", "★2 追ってくる！", "★3 警備増員！2人目", "★4 本気だ、隠れろ", "★5 最高警戒！捕まるな"];
   function syncStars() {
     var next = starsForHeat(wanted.heat);
     if (next === wanted.stars) return;
@@ -2613,11 +2743,11 @@
       beep(1180, 0.09, "square", 0.045);
       setTimeout(function () { beep(880, 0.13, "square", 0.045); }, 100);
       buzz(next >= 5 ? [30, 50, 30, 50, 30] : 25);
-      // reinforcements pour in through the side doors as stars climb
-      var target = next >= 5 ? 5 : next >= 4 ? 4 : next >= 2 ? 3 : 2;
-      while (guards.length < target) {
+      // exactly one reinforcement, at ★3: two guards is the cap,
+      // however hot it gets
+      if (next >= 3 && guards.length < 2) {
         addGuard();
-        floater(0, -2, "警備増員！", "#ff8a92", 16, 3.4);
+        floater(0, -2 * mapScale(), "警備増員！2人目", "#ff8a92", 16, 3.4);
       }
     } else if (next === 0) {
       floater(player.x, player.z, "逃げ切った！", "#2ee6e6", 20, 3.4);
@@ -2629,8 +2759,7 @@
     updateHUD();
   }
   function updateWanted(dt) {
-    if (!isWanted()) { wanted.rate = 0; wanted.hiding = false; return; }
-    wanted.catchCd = Math.max(0, wanted.catchCd - dt);
+    if (!isWanted()) { wanted.rate = 0; wanted.hiding = false; wanted.heating = false; return; }
     var lit = player.gadgetOn && player.gadgetT > 0.45;
     // can security see you right now? A lit fan is visible venue-wide;
     // a dark fan in hand only up close; disassembled, only face to face.
@@ -2640,24 +2769,36 @@
     guards.forEach(function (g) {
       if (g.stunT <= 0 && dist2(g.x, g.z, player.x, player.z) < seeDist * seeDist) wanted.seen = true;
     });
+    if (wanted.seen) { wanted.lastX = player.x; wanted.lastZ = player.z; }
     if (lit) {
-      wanted.lastX = player.x; wanted.lastZ = player.z;
       wanted.litTime += dt;
       // brighter kujaku, faster heat: 失明級 is a confession
       var kt = clamp(sceneCfg.kujaku, 0, 100) / 100;
-      wanted.heat = clamp(wanted.heat + (8 + kt * 8) * dt, 0, HEAT_MAX);
+      wanted.heat = clamp(wanted.heat + (HEAT_LIT_BASE + kt * HEAT_LIT_BRIGHT) * dt, 0, HEAT_MAX);
       wanted.rate = 50 * (wanted.stars + 1); // ★0: +50/s … ★5: +300/s
       wanted.score += wanted.rate * dt;
       wanted.hiding = false;
-    } else {
+      wanted.heating = true;
+    } else if (player.assembled && !player.disassembling) {
+      // carrying the assembled fan dark is already suspicious:
+      // heat creeps up, no score. Lowering the light is not hiding.
       wanted.rate = 0;
-      // heat drains only with the light away, and slower per star:
-      // disassembled cools fastest, held dark in hand barely at all,
-      // and being stared at slows the cooling to a crawl
-      var base = player.assembled && !player.disassembling ? 4.5 :
-        (player.assembling || player.disassembling) ? 7 : 13;
-      var drain = base / (1 + wanted.stars * 0.5);
-      if (wanted.seen && wanted.stars > 0) drain *= 0.35;
+      wanted.heat = clamp(wanted.heat + HEAT_ASSEMBLED_DARK * dt, 0, HEAT_MAX);
+      wanted.hiding = false;
+      wanted.heating = true;
+    } else if (player.assembling) {
+      // parts in hand: not heating yet, but not cooling either
+      wanted.rate = 0;
+      wanted.hiding = false;
+      wanted.heating = false;
+    } else {
+      // disassembling / disassembled is the only way to cool off,
+      // slower per star, and being stared at slows it further
+      wanted.rate = 0;
+      wanted.heating = false;
+      var base = player.disassembling ? 10 : 16;
+      var drain = base / (1 + wanted.stars * 0.35);
+      if (wanted.seen && wanted.stars > 0) drain *= 0.45;
       wanted.hiding = wanted.heat > 0 && !wanted.seen;
       wanted.heat = clamp(wanted.heat - drain * dt, 0, HEAT_MAX);
     }
@@ -2665,29 +2806,8 @@
     updateWantedHUD(); // score ticks every frame, not at the 4 Hz HUD rate
   }
   function guardCatch(g) {
-    if (wanted.stars >= 5) { startSlam(g); return; }
-    // below max: shoved down, light forced off, build interrupted —
-    // the guard is stunned long enough for you to run or disassemble
-    wanted.catchCd = 3;
-    g.stunT = 2.2;
-    g.mode = "stunned";
-    g.line = "下げなさい！"; g.lineT = 1.7;
-    player.gadgetOn = false;
-    if (player.assembling) { player.assembling = false; player.assembleT = 0; }
-    if (player.disassembling) { player.disassembling = false; player.disassembleT = 0; }
-    var dx = player.x - g.x, dz = player.z - g.z;
-    var d = Math.max(0.2, Math.hypot(dx, dz));
-    player.vx += dx / d * 7.5;
-    player.vz += dz / d * 7.5;
-    wanted.heat = clamp(wanted.heat - 45, 0, HEAT_MAX);
-    shake = Math.max(shake, 0.35);
-    flashRed = 1;
-    buzz([40, 30, 40]);
-    beep(220, 0.22, "square", 0.07, 110);
-    floater(player.x, player.z, "取り押さえられた！", "#ff3b47", 20, 3.4);
-    burst(player.x, player.z, "#ff8a92", 14, 3, 1.6);
-    syncStars();
-    updateHUD();
+    // one hit out, at any star level
+    startSlam(g);
   }
   function startSlam(g) {
     state = "slammed";
@@ -2775,6 +2895,7 @@
     var score = Math.floor(wanted.score);
     var isBest = score > bestScore;
     if (isBest) bestScore = score;
+    $("over-sub").innerHTML = "★" + wanted.stars + "で捕まった。一発退場、警備に叩きつけられて光害はここまで。<br>Caught at ★" + wanted.stars + " — one touch and security slammed you.";
     $("final-score").textContent = score.toLocaleString("en-US");
     $("final-stars").textContent = "★" + wanted.peakStars;
     $("final-lit").textContent = fmtTime(wanted.litTime);
@@ -2803,18 +2924,18 @@
     if (beatT >= beatLen) { beatT -= beatLen; beatCount++; if (beatCount % 2 === 0 && !ytPlayingNow()) kick(); }
     var beatPhase = beatT / beatLen;
 
-    // sandbox: security slowly thickens over the night. Wanted mode
-    // gets its reinforcements from the star count instead (syncStars).
+    // sandbox: a second guard eventually shows up, and that's the
+    // cap. Wanted mode gets its second guard at ★3 instead.
     guardT -= dt;
-    if (!isWanted() && guardT <= 0 && guards.length < 5) {
+    if (!isWanted() && guardT <= 0 && guards.length < 2) {
       guardT = 45; addGuard();
-      floater(0, -2, "警備が増えた", "#9aa1b5", 15, 3.4);
+      floater(0, -2 * mapScale(), "警備が増えた", "#9aa1b5", 15, 3.4);
     }
 
     // spotlight pools drift over the floor (pure venue lighting)
     spots.forEach(function (sp) {
       sp.x = ARENA.halfW * 0.62 * Math.sin(elapsed * 0.22 + sp.phase);
-      sp.z = 3.6 + 5.2 * Math.cos(elapsed * 0.17 + sp.phase * 1.7);
+      sp.z = (3.6 + 5.2 * Math.cos(elapsed * 0.17 + sp.phase * 1.7)) * mapScale();
       sp.r = 2.5;
     });
 
@@ -2846,7 +2967,7 @@
     // apart slows you to a shuffle — that's the risk of hiding
     var dir = moveDir();
     var run = (keys["shift"]) ? 1.55 : 1;
-    var speed = 5.3 * run * (player.disassembling ? 0.45 : 1);
+    var speed = PLAYER_SPEED * run * (player.disassembling ? 0.45 : 1);
     var fwdX = -Math.sin(lookYaw), fwdZ = -Math.cos(lookYaw);
     var rightX = Math.cos(lookYaw), rightZ = -Math.sin(lookYaw);
     var tx = (rightX * dir.x - fwdX * dir.z) * speed;
@@ -2879,15 +3000,16 @@
     /* security. Sandbox / ★0: patrol, drift over to stare at the
        gadget. Wanted with stars: chase while the light is out or
        you're in sight, search your last known spot once you hide.
-       Chase speed climbs past your run speed as stars rise — at ★5
-       outrunning them isn't an option, disassembling is. */
+       Way slow at ★1, quicker per star, never faster than your
+       run (GUARD_CHASE_SPEED tops out under PLAYER_SPEED) — and
+       sluggish to change direction at low heat, sharper at high. */
     var litNow = player.gadgetOn && player.gadgetT > 0.45;
     guards.forEach(function (g) {
       g.lineT = Math.max(0, g.lineT - dt);
       g.lineCd = Math.max(0, g.lineCd - dt);
       g.stunT = Math.max(0, (g.stunT || 0) - dt);
       var dPlayer = Math.sqrt(dist2(g.x, g.z, player.x, player.z));
-      var gx, gz, gSpeed;
+      var gx, gz, gSpeed, gTau = 0.4; // velocity lag: reaction time
       if (g.stunT > 0) {
         g.mode = "stunned";
         gx = g.x; gz = g.z; gSpeed = 0;
@@ -2902,13 +3024,15 @@
           }
           g.mode = "chase";
           gx = player.x; gz = player.z;
-          gSpeed = (4.1 + wanted.stars * 0.9) * (litNow ? 1 : 0.92);
+          gSpeed = GUARD_CHASE_SPEED[wanted.stars] * (litNow ? 1 : 0.92);
+          gTau = 0.5 - wanted.stars * 0.055; // ★1 lumbering, ★5 sharp
           g.face = Math.atan2(-(player.x - g.x), -(player.z - g.z));
         } else {
           // lost you: sweep the last place the light was seen
           g.mode = "search";
           gx = wanted.lastX; gz = wanted.lastZ;
-          gSpeed = 3.2 + wanted.stars * 0.35;
+          gSpeed = GUARD_SEARCH_SPEED[wanted.stars];
+          gTau = 0.45;
           if (dist2(g.x, g.z, gx, gz) < 2.2) {
             wanted.lastX = clamp(wanted.lastX + rnd(-6, 6), -ARENA.halfW + 1.6, ARENA.halfW - 1.6);
             wanted.lastZ = clamp(wanted.lastZ + rnd(-6, 6), ARENA.zMin + 1.6, ARENA.zMax - 1.6);
@@ -2933,11 +3057,11 @@
           var away = Math.max(dPlayer, 0.001);
           gx = player.x + (g.x - player.x) / away * 2.5;
           gz = player.z + (g.z - player.z) / away * 2.5;
-          gSpeed = dPlayer > 2.7 ? 3.6 : 0;
+          gSpeed = dPlayer > 2.7 ? 2.6 : 0;
           g.face = Math.atan2(-(player.x - g.x), -(player.z - g.z));
         } else {
           g.mode = "patrol";
-          gx = g.tx; gz = g.tz; gSpeed = 2.4;
+          gx = g.tx; gz = g.tz; gSpeed = 1.7;
           if (dist2(g.x, g.z, gx, gz) < 1) {
             g.tx = rnd(-ARENA.halfW + 1.6, ARENA.halfW - 1.6);
             g.tz = rnd(ARENA.zMin + 1.6, ARENA.zMax - 1.6);
@@ -2945,7 +3069,7 @@
         }
       }
       var a = Math.atan2(gz - g.z, gx - g.x);
-      var ge = 1 - Math.pow(0.001, dt);
+      var ge = 1 - Math.exp(-dt / gTau);
       g.vx += (Math.cos(a) * gSpeed - g.vx) * ge;
       g.vz += (Math.sin(a) * gSpeed - g.vz) * ge;
       // don't stack into one guard-shaped blob while chasing
@@ -2964,8 +3088,8 @@
       g.step += Math.hypot(g.vx, g.vz) * dt * 1.9;
     });
 
-    // caught? A hand on you at any star level counts; ★5 is the slam
-    if (isWanted() && wanted.stars > 0 && wanted.catchCd <= 0 && state === "playing") {
+    // caught? One touch at any star level is the slam
+    if (isWanted() && wanted.stars > 0 && state === "playing") {
       for (var ci = 0; ci < guards.length; ci++) {
         var cg = guards[ci];
         if (cg.stunT <= 0 && dist2(cg.x, cg.z, player.x, player.z) < 0.92 * 0.92) {
@@ -3255,7 +3379,7 @@
     // moving-head beams sweep the floor
     beamHeads.forEach(function (bh) {
       var tx = Math.sin(now * 0.55 + bh.phase) * ARENA.halfW * 0.82;
-      var tz = 2.5 + Math.cos(now * 0.42 + bh.phase * 1.6) * 6.5;
+      var tz = (2.5 + Math.cos(now * 0.42 + bh.phase * 1.6) * 6.5) * mapScale();
       tmpV2.set(tx, 0, tz);
       aimBeam(bh.beam, bh.head.position, tmpV2, 1.35);
       bh.pool.position.x = tx;
@@ -3318,13 +3442,16 @@
         player.z - Math.cos(lookYaw) * 5
       );
     } else if (editOpen) {
-      // frame the stage above the editor sheet
-      camTargetPos.set(0, portrait ? 7.2 : 7.8, portrait ? 17.5 : 19);
-      camTargetLook.set(0, 2.6, -11);
+      // frame the stage above the editor sheet, pulled back for a
+      // big venue, pushed in for a cramped one
+      var ms = mapScale();
+      camTargetPos.set(0, (portrait ? 7.2 : 7.8) * (0.75 + ms * 0.25), (portrait ? 17.5 : 19) * ms);
+      camTargetLook.set(0, 2.6, -11 * ms);
     } else {
       var sway = reducedMotion ? 0 : Math.sin(now * 0.14) * 2.4;
-      camTargetPos.set(sway, portrait ? 11.5 : 10.5, portrait ? 27 : 24.5);
-      camTargetLook.set(0, 1.9, -6.5);
+      var ms2 = mapScale();
+      camTargetPos.set(sway * ms2, (portrait ? 11.5 : 10.5) * (0.75 + ms2 * 0.25), (portrait ? 27 : 24.5) * ms2);
+      camTargetLook.set(0, 1.9, -6.5 * ms2);
     }
     var k = snap ? 1 : 1 - Math.exp(-dt * (state === "playing" || state === "slammed" ? 3.4 : 1.8));
     camPos.lerp(camTargetPos, k);
@@ -3353,31 +3480,12 @@
     camera.aspect = aspect;
     camera.fov = baseFov;
     camera.updateProjectionMatrix();
-    ARENA.halfW = aspect < 0.85 ? 9.4 : aspect < 1.25 ? 12 : 15;
-    var depth = ARENA.zMax - ARENA.zMin;
-    boundL.position.set(-ARENA.halfW - 0.3, 0.03, (ARENA.zMin + ARENA.zMax) / 2);
-    boundL.scale.z = depth + 0.6;
-    boundR.position.set(ARENA.halfW + 0.3, 0.03, (ARENA.zMin + ARENA.zMax) / 2);
-    boundR.scale.z = depth + 0.6;
-    boundBack.position.z = ARENA.zMax + 0.3;
-    boundBack.scale.x = ARENA.halfW * 2 + 0.6;
-    buildCrowd();
+    // arena width follows aspect (phones keep big characters) and
+    // the map-size slider; applyMapSize also repacks the crowd and
+    // keeps everything on the floor after a rotation / chrome resize
+    applyMapSize();
+    if (!crowd) buildCrowd();
     clampYtDock();
-    // keep everything on the floor after a rotation / chrome resize
-    if (player) {
-      player.x = clamp(player.x, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
-      player.z = clamp(player.z, ARENA.zMin + 0.55, ARENA.zMax - 0.55);
-      guards.forEach(function (g) {
-        g.x = clamp(g.x, -ARENA.halfW - 1.8, ARENA.halfW + 1.8);
-        g.z = clamp(g.z, ARENA.zMin + 0.5, ARENA.zMax - 0.4);
-        g.tx = clamp(g.tx, -ARENA.halfW + 1.6, ARENA.halfW - 1.6);
-        g.tz = clamp(g.tz, ARENA.zMin + 1.6, ARENA.zMax - 1.6);
-      });
-      crowd.forEach(function (c) {
-        c.x = clamp(c.x, -ARENA.halfW + 0.55, ARENA.halfW - 0.55);
-        c.z = clamp(c.z, ARENA.zMin + 0.9, ARENA.zMax - 0.55);
-      });
-    }
   }
 
   /* ---------------- main loop ---------------- */
@@ -3411,14 +3519,14 @@
         elapsed += dt;
         if (spots) spots.forEach(function (s) {
           s.x = ARENA.halfW * 0.62 * Math.sin(elapsed * 0.22 + s.phase);
-          s.z = 3.6 + 5.2 * Math.cos(elapsed * 0.17 + s.phase * 1.7);
+          s.z = (3.6 + 5.2 * Math.cos(elapsed * 0.17 + s.phase * 1.7)) * mapScale();
         });
         if (crowd) updateCrowd(dt, (elapsed * bpm / 60) % 1);
         if (guards) guards.forEach(function (g) {
           g.lineT = Math.max(0, g.lineT - dt);
           var a = Math.atan2(g.tz - g.z, g.tx - g.x);
-          g.vx += (Math.cos(a) * 2.2 - g.vx) * dt * 2;
-          g.vz += (Math.sin(a) * 2.2 - g.vz) * dt * 2;
+          g.vx += (Math.cos(a) * 1.6 - g.vx) * dt * 2;
+          g.vz += (Math.sin(a) * 1.6 - g.vz) * dt * 2;
           g.x = clamp(g.x + g.vx * dt, -ARENA.halfW - 1.8, ARENA.halfW + 1.8);
           g.z = clamp(g.z + g.vz * dt, ARENA.zMin + 0.5, ARENA.zMax - 0.4);
           if (dist2(g.x, g.z, g.tx, g.tz) < 1) {
