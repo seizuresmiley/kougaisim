@@ -10,6 +10,8 @@
   dwell on the beat, instead of spinning around the vertical axis.
 - Assemble step, dark-in-hand, and member colors kept; oshi color sits
   at the fan's center.
+- No vertical penlight-style handle: the half-disc base sits directly
+  in the fist, gripped from below.
 
 ## 2026-12-11 — Hand-held peacock, assemble step, plain-text preview
 
